@@ -37,7 +37,7 @@
 
 ## BC Hooks（`core/hooks.js`）
 
-FCM 掛鉤 21 個 BC 函式；改版後是否仍有效由 [bc-compat.md](bc-compat.md) 的巡檢處理。
+FCM 掛鉤 22 個 BC 函式；改版後是否仍有效由 [bc-compat.md](bc-compat.md) 的巡檢處理。
 
 | 範圍 | 函式 | 備註 |
 |---|---|---|
