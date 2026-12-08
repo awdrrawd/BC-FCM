@@ -3,6 +3,7 @@ import { amAdmin, getDisplayName } from '../data/data.js';
 import { makeAvEl } from './panel-widgets.js';
 import { CROWN_ICON } from '../ui/icons.js';
 import { beginPanelView, disposePanelView } from './panel-lifecycle.js';
+import { warnLimited } from '../core/logger.js';
 
 let mode = 'swap';
 const readOrder = () => (globalThis.ChatRoomCharacter || []).map(c => c.MemberNumber);
@@ -110,7 +111,7 @@ function renderRoomOrder(container) {
             else status.textContent = acknowledged ? '' : T('roomOrderChanged');
         }, 3000);
         try { for (const command of commands) globalThis.ServerSend('ChatRoomAdmin', command); }
-        catch { setPending(null); if (!sync()) reload(); else status.textContent = T('roomOrderFailed'); }
+        catch (error) { warnLimited('room order command failed', error); setPending(null); if (!sync()) reload(); else status.textContent = T('roomOrderFailed'); }
     }
 
     for (let base = 0; base < Math.max(20, order.length); base += 10) {

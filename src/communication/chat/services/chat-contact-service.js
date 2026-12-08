@@ -1,5 +1,6 @@
 import { isSupportedAvatarUrl } from './chat-avatar-url.js';
 import { esc } from './chat-content.js';
+import { warnLimited } from '../../../core/logger.js';
 
 function createChatContactService({ config, snapshot, syncRoomAvatar, displayName, inRoom, isFriend, getPlayer, getRoomCharacters, getOnlineFriend, getRemoteProfiles }) {
     const readyAvatars = new Map();
@@ -87,7 +88,7 @@ function createChatContactService({ config, snapshot, syncRoomAvatar, displayNam
                 [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).forEach(node => node.remove());
             });
             if (previousUrl !== url) snapshot.releaseUrl(previousUrl);
-        } catch { /* Keep the last decoded image if the new source cannot load. */ }
+        } catch (error) { /* Keep the last decoded image if the new source cannot load. */ warnLimited(`avatar update failed (${memberNumber})`, error); }
         finally { snapshot.releaseUrl(url); }
     };
     const hydrateAvatars = async () => {
@@ -101,7 +102,7 @@ function createChatContactService({ config, snapshot, syncRoomAvatar, displayNam
                         if (liveCharacter) await syncRoomAvatar(liveCharacter);
                         await snapshot.get(memberNumber);
                         await updateAvatar(memberNumber);
-                    } catch { /* Retain existing avatars while storage or network is unavailable. */ }
+                    } catch (error) { /* Retain existing avatars while storage or network is unavailable. */ warnLimited(`avatar hydration failed (${memberNumber})`, error); }
                 })().finally(() => pendingMembers.delete(memberNumber));
                 pendingMembers.set(memberNumber, pending);
             }

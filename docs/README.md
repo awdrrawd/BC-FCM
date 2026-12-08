@@ -15,6 +15,7 @@
 | [bc-compat.md](bc-compat.md) | BC 函式掛鉤追蹤（`check:bc`） |
 | [automation.md](automation.md) | 指令、Git hooks、GitHub Actions、依賴安全 |
 | [translation-review.md](translation-review.md) | 翻譯 KEY 清理紀錄：已刪除項目與**待觀察**的未引用 key |
+| [error-handling.md](error-handling.md) | **待辦**：`try/catch` 審計結果、錯誤處理規則與尚未處理的吞錯項目 |
 | [verification.md](verification.md) | **待辦**：尚需遊戲內驗收的項目 |
 
 ## 維護原則

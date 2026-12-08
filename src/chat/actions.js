@@ -383,7 +383,7 @@ function showRoomJoinConfirm(info, infoPromise) {
     if (infoPromise) {
         Promise.resolve(infoPromise)
             .then(full => { if (overlay.isConnected) detailWrap.replaceChildren(_buildRoomDetail((full && full.room) ? full : info, false)); })
-            .catch(() => { if (overlay.isConnected) detailWrap.replaceChildren(_buildRoomDetail(info, false)); });
+            .catch(error => { warnLimited('room detail lookup failed', error); if (overlay.isConnected) detailWrap.replaceChildren(_buildRoomDetail(info, false)); });
     }
 
     const btnRow = document.createElement('div'); btnRow.className = 'fcm-dialog-actions';

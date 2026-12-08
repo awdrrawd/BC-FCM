@@ -1,3 +1,5 @@
+import { warnLimited } from '../../../core/logger.js';
+
 function createChatTranslationController({ getRoot, getMemberNumber, translate, text, document: doc = globalThis.document }) {
     let panel = null;
     let messageId = null;
@@ -53,7 +55,8 @@ function createChatTranslationController({ getRoot, getMemberNumber, translate, 
             body.textContent = result?.error || typeof result?.translated !== 'string'
                 ? text('chatTranslationFailed') : result.translated;
             if (result?.targetLang) title.textContent = `${text('chatTranslate')} · ${result.targetLang}`;
-        } catch {
+        } catch (error) {
+            warnLimited('chat translation failed', error);
             if (request === generation && currentPanel.isConnected && getMemberNumber() === member) body.textContent = text('chatTranslationFailed');
         }
     }

@@ -275,7 +275,7 @@ const memberMenu = createChatMemberMenu({
             room: info.name, creator: cached?.Creator || '', count: cached?.MemberCount ?? info.memberCount ?? null,
             limit: cached?.MemberLimit ?? info.memberLimit ?? null, desc: cached?.Description || '', priv: !!info.isPrivate, type: '',
         };
-        const lookup = fetchRoomFull(info.name, space).then(full => (full ? roomInfoFromResult(full) : fallback)).catch(() => fallback);
+        const lookup = fetchRoomFull(info.name, space).then(full => (full ? roomInfoFromResult(full) : fallback)).catch(error => { warnLimited('room lookup failed', error); return fallback; });
         showRoomJoinConfirm({ room: info.name, priv: !!info.isPrivate }, lookup);
     },
 });

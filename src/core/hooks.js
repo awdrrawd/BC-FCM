@@ -90,7 +90,7 @@ function _decorateAfcPanel(panel) {
 }
 
 function _afcPanelOpen() {
-    try { const A = window.Liko && window.Liko.AFC; return !!(A && typeof A.isProfilePanelOpen === 'function' && A.isProfilePanelOpen()); } catch { return false; }
+    try { const A = window.Liko && window.Liko.AFC; return !!(A && typeof A.isProfilePanelOpen === 'function' && A.isProfilePanelOpen()); } catch (error) { warnLimited('AFC panel state probe failed', error); return false; }
 }
 
 // 量測文字依欄寬縮字級後的實際寬度與字級（給 AFC 面板底線用）
@@ -106,7 +106,7 @@ function _fittedTextWidth(text, maxW) {
                 w = MainCanvas.measureText(res[0]).width;
             } finally { MainCanvas.font = prev; }
         }
-    } catch { /* measurement is optional; falls back to an estimate */ }
+    } catch (error) { /* measurement is optional; falls back to an estimate */ warnLimited('relation text measurement failed', error); }
     if (!w && typeof MainCanvas !== 'undefined' && MainCanvas) { try { w = MainCanvas.measureText(text).width; } catch { /* fallback estimate follows */ } }
     if (!w) w = Math.min(maxW || 500, String(text).length * 18);
     return { w, size };
