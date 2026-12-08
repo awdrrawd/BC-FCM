@@ -41,7 +41,8 @@ test('shared profile text measurement restores the canvas font even when measuri
     const source = readFileSync(new URL('../src/core/hooks.js', import.meta.url), 'utf8');
     const helpers = source.slice(source.indexOf('function _fittedTextWidth'), source.indexOf('function registerHooks'));
     const canvas = { font: 'original', textAlign: 'center', measureText: () => ({ width: 120 }) };
-    const context = vm.createContext({ MainCanvas: canvas, DrawingGetTextSize: () => ['Name (42)', '24'], CommonGetFont: size => size });
+    const warnings = [];
+    const context = vm.createContext({ MainCanvas: canvas, DrawingGetTextSize: () => ['Name (42)', '24'], CommonGetFont: size => size, warnLimited: (scope, error) => warnings.push([scope, error]) });
     vm.runInContext(helpers, context);
     const region = context._measureRelRegion('Name (42)', 100, 80, 300);
     assert.equal(region.mn, 42);
@@ -49,6 +50,9 @@ test('shared profile text measurement restores the canvas font even when measuri
     assert.equal(region.w, 130);
     assert.equal(canvas.font, 'original');
     canvas.measureText = () => { throw Error('unavailable'); };
+    assert.equal(warnings.length, 0);
     assert.equal(context._fittedTextWidth('Name', 300).w, 72);
     assert.equal(canvas.font, 'original');
+    // The fallback estimate is used, but the failure must not be silent.
+    assert.ok(warnings.length >= 1 && warnings[0][1].message === 'unavailable');
 });

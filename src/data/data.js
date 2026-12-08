@@ -24,7 +24,7 @@ function parseAFC() {
         if (!afc) return [];
         if (typeof afc === 'string') afc = JSON.parse(afc);
         return (afc.l || []).map(e => ({ MemberNumber: parseInt(e[0]), Name: e[1] || '', addedAt: e[3] || 0 }));
-    } catch { return []; }
+    } catch (error) { warnLimited('AFC lover list read failed', error); return []; }
 }
 function getSubSet() {
     const s = new Set();
@@ -261,7 +261,8 @@ function requestOnlineFriends() {
         if (typeof ServerSend !== 'function') return false;
         ServerSend('AccountQuery', { Query: 'OnlineFriends' });
         return true;
-    } catch {
+    } catch (error) {
+        warnLimited('online friends request failed', error);
         return false;
     }
 }

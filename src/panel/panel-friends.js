@@ -8,6 +8,7 @@ import { showRoomJoinConfirm, roomInfoFromResult, makeIdCell } from '../chat/act
 import { makeAvEl, makeFavStar, makeRelEl, mkBtn, makeSearchWrap, makeSortSel, makeCountBar, paginate, makePageBar, buildMgmtBtns, buildPersonOps, _autoQueueVisible, refreshSnapshotsForList } from './panel-widgets.js';
 import { queryRoomInfo, getCachedRoomInfo, fetchRoomFull } from './panel-rooms-data.js';
 import { renderCurrent, refreshPanel, getRenderToken } from './panel-controller.js';
+import { warnLimited } from '../core/logger.js';
 // 好友（個人關係）頁。searchQ / sortMode / filters 為本頁狀態；
 // closePanel 透過 resetFriendsSearch 清空搜尋字串。
 
@@ -154,7 +155,7 @@ async function renderFriends(container, _myToken) {
                 const space = getOnlineFriend(f.mn)?.ChatRoomSpace;
                 const promise = fetchRoomFull(ri2.name, space)
                     .then(full => full ? roomInfoFromResult(full) : fallback)
-                    .catch(() => fallback);
+                    .catch(error => { warnLimited('room lookup failed', error); return fallback; });
                 showRoomJoinConfirm({ room: ri2.name, priv: !!ri2.isPrivate }, promise);
             });
             if (ri2.isPrivate) { const b2 = document.createElement('span'); b2.className = 'fcm-room-private'; b2.style.cssText = 'font-size:10px;color:#c090f0;margin-left:2px;'; b2.textContent = T('roomPrivShort'); rl.appendChild(b2); }

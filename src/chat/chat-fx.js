@@ -127,7 +127,7 @@ function _drawWavOnCanvas() {
         ctx.fillText(name.length > 10 ? name.slice(0, 9) + '…' : name, labelX, labelY);
 
         ctx.restore();
-    } catch { /* silent */ }
+    } catch (error) { warnLimited('whisper avatar drawing failed', error); }
 }
 
 function _roundRect(ctx, x, y, w, h, r) {

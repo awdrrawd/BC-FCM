@@ -254,7 +254,7 @@ export async function renderRelations(container, { openPeopleSearch, initialFocu
             try {
                 if (await openProfile(node.id)) { if (active()) minimizePanel({ showMini: false }); }
                 else if (active()) status.textContent = T('graphProfileFailed');
-            } catch { if (active()) status.textContent = T('graphProfileFailed'); }
+            } catch (error) { warnLimited('relation graph profile open failed', error); if (active()) status.textContent = T('graphProfileFailed'); }
             finally { if (active()) target.disabled = false; }
         }, detail);
         button(T('tabPeople'), () => openPeopleSearch?.(String(node.id)), detail);

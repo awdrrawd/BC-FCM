@@ -1,4 +1,5 @@
 import { PDB } from './profile-db.js';
+import { warnLimited } from '../core/logger.js';
 
 let importing = false;
 
@@ -40,7 +41,7 @@ async function importProfileFile(file, { onProgress = () => {} } = {}) {
     if (importing) throw new Error('A profile import is already running');
     importing = true;
     let worker, url, pending, failure;
-    const report = progress => { try { onProgress(progress); } catch { /* UI cannot interrupt a committed import. */ } };
+    const report = progress => { try { onProgress(progress); } catch (error) { /* UI cannot interrupt a committed import. */ warnLimited('profile import progress callback failed', error); } };
     try {
         report({ phase: 'reading', processed: 0, total: 0 });
         url = URL.createObjectURL(new Blob([`(${backupWorker.toString()})()`], { type: 'text/javascript' }));

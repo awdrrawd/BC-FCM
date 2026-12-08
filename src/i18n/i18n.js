@@ -67,7 +67,7 @@ function fcmLang() {
         if (sel && sel !== 'auto') return String(sel).toUpperCase();
         const raw = (typeof TranslationLanguage !== 'undefined' ? TranslationLanguage : '') || 'EN';
         return normLang(raw) || 'EN';
-    } catch { return 'EN'; }
+    } catch (error) { warnLimited('language detection failed', error); return 'EN'; }
 }
 
 // 取翻譯：走共用引擎 t()，args 以陣列傳入走位置式 {0}{1}，並把 FCM 算好的語言（含手動選擇）
