@@ -10,7 +10,10 @@ function createChatTransportHandler({ getPlayer, getMessages, getRoot, recordMes
     const whisperMetadata = new WhisperMetadata();
     const bypassPayloads = new WeakMap();
     const beepPayloads = new WeakMap();
-    const privateReceiver = createPrivatePayloadReceiver({ getSelf: () => getPlayer()?.MemberNumber });
+    const privateReceiver = createPrivatePayloadReceiver({
+        getSelf: () => getPlayer()?.MemberNumber,
+        onError: (stage, error) => warn?.(`private payload ${stage} failed`, error),
+    });
     const localMessageId = (sender, id) => `private-${getPlayer()?.MemberNumber}-${sender}-${id}`;
 
     function receivePrivate(data) {

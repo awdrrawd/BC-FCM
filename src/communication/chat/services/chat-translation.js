@@ -1,8 +1,10 @@
+import { warnLimited } from '../../../core/logger.js';
+
 function hasMAT() {
     return typeof globalThis.Liko?.MAT?.translate === 'function';
 }
 
-function createChatTranslationService({ getMAT = () => globalThis.Liko?.MAT, now = Date.now } = {}) {
+function createChatTranslationService({ getMAT = () => globalThis.Liko?.MAT, now = Date.now, onError = error => warnLimited('chat translation request failed', error) } = {}) {
     const valid = result => !result?.error && typeof result?.translated === 'string' && !!result.translated.trim();
 
     async function translate(content) {
@@ -22,7 +24,10 @@ function createChatTranslationService({ getMAT = () => globalThis.Liko?.MAT, now
             const result = await mat.translate(content, language, { priority: 'manual' });
             return valid(result) ? { ...result, targetLang: language } : { error: result?.error || 'invalid_response' };
         } catch (error) {
-            return { error: error?.name === 'AbortError' ? 'timeout' : error?.message || 'network' };
+            // 逾時是預期情況；其他例外要留下原始錯誤，回傳給 UI 的只是簡短代碼。
+            if (error?.name === 'AbortError') return { error: 'timeout' };
+            onError(error);
+            return { error: error?.message || 'network' };
         }
     }
 

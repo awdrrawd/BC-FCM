@@ -103,3 +103,26 @@ test('a share over the chunk limit is refused by the sender instead of being sen
     assert.equal(built.limit, SHARE_LIMITS.maxChunks * 800);
     assert.ok(buildShareMessages(payloadOf({}, 77, 400_000), 'big', 1800).contents);
 });
+
+test('corrupt shares are rejected and the reason is reported, not swallowed', () => {
+    const reports = [];
+    const assembler = createShareAssembler({ onError: (stage, error) => reports.push({ stage, error }) });
+    // Valid chunk syntax, but the decoded bytes are not JSON.
+    assert.equal(assembler.accept(5, `${PROFILE_SHARE_PREFIX} bad-1 1/1 AAAA`).status, 'rejected');
+    assert.equal(reports[0].stage, 'decode');
+    assert.ok(reports[0].error instanceof Error);
+    // Valid envelope, but characterBundle is not JSON.
+    const built = buildShareMessages(payloadOf({ characterBundle: 'not json' }), 'bad-2', 800);
+    const results = feed(assembler, 5, built.contents);
+    assert.equal(results.at(-1).status, 'rejected');
+    assert.equal(reports.at(-1).stage, 'bundle');
+    assert.equal(reports.length, 2);
+});
+
+test('well-formed shares never call onError', () => {
+    const reports = [];
+    const assembler = createShareAssembler({ onError: (stage, error) => reports.push({ stage, error }) });
+    const built = buildShareMessages(payloadOf(), 'ok-1', 800);
+    assert.equal(feed(assembler, 5, built.contents).at(-1).status, 'complete');
+    assert.equal(reports.length, 0);
+});

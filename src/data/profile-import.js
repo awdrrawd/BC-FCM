@@ -1,5 +1,6 @@
 import { PDB } from './profile-db.js';
 import { warnLimited } from '../core/logger.js';
+import { restoreWorkerError } from '../core/worker-error.js';
 
 let importing = false;
 
@@ -33,7 +34,7 @@ function backupWorker() {
             self.postMessage({ phase: 'batch', store, rows: batch });
             rows.fill(null, offset, end);
             offset = end;
-        } catch (error) { self.postMessage({ phase: 'error', message: error.message }); }
+        } catch (error) { self.postMessage({ phase: 'error', message: error?.message || String(error), name: error?.name, stack: error?.stack }); }
     };
 }
 
@@ -53,12 +54,12 @@ async function importProfileFile(file, { onProgress = () => {} } = {}) {
         });
         worker.onmessage = ({ data }) => {
             if (data.phase === 'parsing') { report({ phase: 'parsing', processed: 0, total: 0 }); return; }
-            if (data.phase === 'error') pending?.reject(new Error(data.message));
+            if (data.phase === 'error') pending?.reject(restoreWorkerError(data, 'Profile worker failed'));
             else pending?.resolve(data);
         };
-        const fail = message => { failure = new Error(message); pending?.reject(failure); };
-        worker.onerror = event => fail(event.message || 'Profile worker failed');
-        worker.onmessageerror = () => fail('Profile worker message failed');
+        const fail = error => { failure = error; pending?.reject(failure); };
+        worker.onerror = event => fail(new Error(event.message || 'Profile worker failed', { cause: event.error }));
+        worker.onmessageerror = () => fail(new Error('Profile worker message failed'));
         const { total } = await request({ file });
         let processed = 0;
         const result = { pc: 0, nc: 0, kept: 0, invalid: 0, unavailableNotes: 0 };
