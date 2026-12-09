@@ -221,9 +221,11 @@ function registerHooks() {
         return r;
     });
     modApi.hookFunction('ChatRoomSyncRoomProperties', 0, (args, next) => {
-        let r; try { r = next(args); } catch(e) { warnLimited('SyncRoomProperties', e); }
-        try { notifyPanelChange('room'); } catch (error) { warnLimited('room panel refresh failed', error); }
-        return r;
+        // BC 原函式或其他 Mod 的例外照常往外傳；面板更新放 finally，仍會執行。
+        try { return next(args); }
+        finally {
+            try { notifyPanelChange('room'); } catch (error) { warnLimited('room panel refresh failed', error); }
+        }
     });
     modApi.hookFunction('ChatRoomSyncMemberLeave', 0, (args, next) => {
         const r = next(args);

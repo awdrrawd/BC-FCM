@@ -66,6 +66,21 @@ test('missing MAT or uninitialized language never issues a translation request',
     assert.equal((await service.translate('x'.repeat(10001))).error, 'text_too_long');
 });
 
+test('request failures keep the original error for logging; timeouts stay quiet', async () => {
+    const logged = [];
+    const failure = new Error('socket hang up');
+    let thrown = failure;
+    const service = createChatTranslationService({
+        getMAT: () => ({ recvLang: 'ja', translate: async () => { throw thrown; } }),
+        onError: error => logged.push(error),
+    });
+    assert.equal((await service.translate('hello')).error, 'socket hang up');
+    assert.deepEqual(logged, [failure]);
+    thrown = Object.assign(new Error('aborted'), { name: 'AbortError' });
+    assert.equal((await service.translate('hello')).error, 'timeout');
+    assert.equal(logged.length, 1);
+});
+
 test('MAT detection checks the API rather than its automatic translation toggle', () => {
     const previous = globalThis.Liko;
     try {

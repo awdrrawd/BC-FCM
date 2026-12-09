@@ -11,7 +11,9 @@ function profileMentionIds(content) {
         .map(match => Number(match[2] || match[3])).filter(value => Number.isSafeInteger(value) && value > 0))];
 }
 
-function validPrivatePayload(value) {
+const noop = () => {};
+
+function validPrivatePayload(value, onError = noop) {
     if (!value || !validId(value.id) || !Number.isSafeInteger(value.target) || value.target <= 0
         || typeof value.content !== 'string' || !value.content || value.content.length > 10000
         || !Array.isArray(value.profiles) || value.profiles.length > 6
@@ -24,11 +26,11 @@ function validPrivatePayload(value) {
         if (!profile || !Number.isFinite(profile.seen) || profile.seen <= 0 || !mentioned.has(profile.memberNumber) || seen.has(profile.memberNumber)
             || typeof profile.characterBundle !== 'string' || profile.characterBundle.length > CHUNK_SIZE * MAX_CHUNKS) return false;
         seen.add(profile.memberNumber);
-        try {
-            const bundle = JSON.parse(profile.characterBundle);
-            return !!bundle && !Array.isArray(bundle) && Number(bundle.MemberNumber) === profile.memberNumber
-                && typeof bundle.Name === 'string' && Array.isArray(bundle.Appearance);
-        } catch { return false; }
+        let bundle;
+        try { bundle = JSON.parse(profile.characterBundle); }
+        catch (error) { onError('bundle', error); return false; }
+        return !!bundle && !Array.isArray(bundle) && Number(bundle.MemberNumber) === profile.memberNumber
+            && typeof bundle.Name === 'string' && Array.isArray(bundle.Appearance);
     });
 }
 
@@ -45,7 +47,9 @@ function privatePackets(payload) {
 
 // Only completed, bounded transfers addressed to this account can be consumed.
 // Whisper attachments additionally require an exact in-message reference.
-function createPrivatePayloadReceiver({ getSelf, now = Date.now }) {
+// onError(stage, error) reports corrupt input ('packet' | 'decode' | 'bundle'); only those
+// parse steps are guarded, so a bug in the bookkeeping below surfaces instead of looking like a bad packet.
+function createPrivatePayloadReceiver({ getSelf, now = Date.now, onError = noop }) {
     const pending = new Map();
     const completed = new Map();
     let owner = null;
@@ -60,34 +64,36 @@ function createPrivatePayloadReceiver({ getSelf, now = Date.now }) {
         prune();
         if (!owner || !Number.isSafeInteger(sender) || sender <= 0 || sender === owner
             || typeof source !== 'string' || source.length > 1000) return null;
-        try {
-            const packet = JSON.parse(source);
-            if (packet.v !== 1 || packet.to !== owner || !validId(packet.id)
-                || !Number.isInteger(packet.i) || !Number.isInteger(packet.n) || packet.n < 1 || packet.n > MAX_CHUNKS
-                || packet.i < 0 || packet.i >= packet.n || typeof packet.body !== 'string'
-                || !/^[A-Za-z0-9+/=]+$/.test(packet.body) || packet.body.length > CHUNK_SIZE) return null;
-            const key = `${sender}:${channel}:${packet.id}`;
-            if (completed.has(key)) return null;
-            if (!pending.has(key)) {
-                if (pending.size >= 24 || [...pending.keys()].filter(id => id.startsWith(`${sender}:`)).length >= 4) return null;
-                pending.set(key, { parts: new Array(packet.n), count: 0, updatedAt: now() });
-            }
-            const entry = pending.get(key);
-            if (entry.parts.length !== packet.n || (entry.parts[packet.i] && entry.parts[packet.i] !== packet.body)) {
-                pending.delete(key);
-                return null;
-            }
-            if (!entry.parts[packet.i]) entry.count++;
-            entry.parts[packet.i] = packet.body;
-            entry.updatedAt = now();
-            if (entry.count !== packet.n) return null;
+        let packet;
+        try { packet = JSON.parse(source); }
+        catch (error) { onError('packet', error); return null; }
+        if (!packet || typeof packet !== 'object' || packet.v !== 1 || packet.to !== owner || !validId(packet.id)
+            || !Number.isInteger(packet.i) || !Number.isInteger(packet.n) || packet.n < 1 || packet.n > MAX_CHUNKS
+            || packet.i < 0 || packet.i >= packet.n || typeof packet.body !== 'string'
+            || !/^[A-Za-z0-9+/=]+$/.test(packet.body) || packet.body.length > CHUNK_SIZE) return null;
+        const key = `${sender}:${channel}:${packet.id}`;
+        if (completed.has(key)) return null;
+        if (!pending.has(key)) {
+            if (pending.size >= 24 || [...pending.keys()].filter(id => id.startsWith(`${sender}:`)).length >= 4) return null;
+            pending.set(key, { parts: new Array(packet.n), count: 0, updatedAt: now() });
+        }
+        const entry = pending.get(key);
+        if (entry.parts.length !== packet.n || (entry.parts[packet.i] && entry.parts[packet.i] !== packet.body)) {
             pending.delete(key);
-            const payload = JSON.parse(decodeURIComponent(escape(atob(entry.parts.join('')))));
-            if (!validPrivatePayload(payload) || payload.id !== packet.id || payload.target !== owner) return null;
-            completed.set(key, { payload, updatedAt: now() });
-            while (completed.size > 32) completed.delete(completed.keys().next().value);
-            return payload;
-        } catch { return null; }
+            return null;
+        }
+        if (!entry.parts[packet.i]) entry.count++;
+        entry.parts[packet.i] = packet.body;
+        entry.updatedAt = now();
+        if (entry.count !== packet.n) return null;
+        pending.delete(key);
+        let payload;
+        try { payload = JSON.parse(decodeURIComponent(escape(atob(entry.parts.join(''))))); }
+        catch (error) { onError('decode', error); return null; }
+        if (!validPrivatePayload(payload, onError) || payload.id !== packet.id || payload.target !== owner) return null;
+        completed.set(key, { payload, updatedAt: now() });
+        while (completed.size > 32) completed.delete(completed.keys().next().value);
+        return payload;
     }
     function consume(sender, id, channel = 'whisper') {
         prune();

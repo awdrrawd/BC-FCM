@@ -62,6 +62,21 @@ test('receiver rejects wrong target, mixed senders, malformed packets and expire
     assert.equal(receiver.consume(1, 'message-123'), null);
 });
 
+test('receiver reports why a packet was dropped instead of failing silently', () => {
+    const reports = [];
+    const receiver = createPrivatePayloadReceiver({ getSelf: () => 2, onError: (stage, error) => reports.push({ stage, error }) });
+    assert.equal(receiver.receive(1, '{bad json', 'beep'), null);
+    assert.equal(reports[0].stage, 'packet');
+    assert.ok(reports[0].error instanceof SyntaxError);
+    // JSON `null` is well-formed JSON but not a packet: dropped without being reported as a parse failure.
+    assert.equal(receiver.receive(1, 'null', 'beep'), null);
+    // Right envelope, body is base64 that does not decode to JSON.
+    const packet = JSON.stringify({ v: 1, id: 'message-999', to: 2, i: 0, n: 1, body: 'AAAA' });
+    assert.equal(receiver.receive(1, packet, 'whisper'), null);
+    assert.equal(reports.at(-1).stage, 'decode');
+    assert.equal(reports.length, 2);
+});
+
 test('profiles must match explicit mentions and the enclosed member number', () => {
     assert.deepEqual(profileMentionIds('@77 @測試 (77) @88'), [77, 88]);
     assert.throws(() => privatePackets(payload({ content: 'not a share' })));

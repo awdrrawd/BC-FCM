@@ -1,9 +1,11 @@
 import { createRelationIndex } from './relation-index.js';
+import { restoreWorkerError } from '../core/worker-error.js';
 
 function relationWorker(createIndex) {
     const index = createIndex();
     let db, ready = false, prepared;
-    const fail = error => self.postMessage({ type: 'error', message: error?.message || String(error) });
+    // 連同 name／stack 一起送回主執行緒（Error 無法跨 Worker 傳遞）。此函式會被 toString() 注入 Worker，不可引用外部變數。
+    const fail = error => self.postMessage({ type: 'error', message: error?.message || String(error), name: error?.name, stack: error?.stack });
     self.onmessage = ({ data }) => {
         if (data.type === 'load') {
             const request = indexedDB.open('bce-past-profiles');
@@ -55,10 +57,10 @@ export function createRelationWorker(social) {
     const fail = error => { failure = error; rejectReady(error); for (const request of pending.values()) request.reject(error); pending.clear(); };
     worker.onmessage = ({ data }) => {
         if (data.type === 'ready') resolveReady(data.stats);
-        else if (data.type === 'error') fail(new Error(data.message));
+        else if (data.type === 'error') fail(restoreWorkerError(data, 'Relation worker failed'));
         else { pending.get(data.requestId)?.resolve(data.value); pending.delete(data.requestId); }
     };
-    worker.onerror = event => fail(new Error(event.message || 'Relation worker failed'));
+    worker.onerror = event => fail(new Error(event.message || 'Relation worker failed', { cause: event.error }));
     worker.onmessageerror = () => fail(new Error('Relation worker message failed'));
     worker.postMessage({ type: 'load', social });
     return {

@@ -64,6 +64,7 @@ export function buildShareMessages(payload, shareId, chunkSize = LEGACY_CHUNK) {
     return { contents, chars: encoded.length };
 }
 
+const noop = () => {};
 const isInt = v => Number.isSafeInteger(v) && v > 0;
 const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : undefined);
 
@@ -71,7 +72,7 @@ const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : undefine
  * 逐欄驗證組好的 payload；任何必要欄位不合格就回傳 null。
  * seen 不得晚於現在：否則一份「未來時間」的個資會讓之後所有真正的更新都被「只收較新」的規則擋掉。
  */
-export function normalizeSharedProfile(raw, now = Date.now()) {
+export function normalizeSharedProfile(raw, now = Date.now(), onError = noop) {
     const p = raw?.profile;
     if (!p || typeof p !== 'object') return null;
     if (!isInt(p.memberNumber)) return null;
@@ -81,7 +82,7 @@ export function normalizeSharedProfile(raw, now = Date.now()) {
     if (!Number.isFinite(p.seen) || p.seen < 0) return null;
 
     let bundle;
-    try { bundle = JSON.parse(p.characterBundle); } catch { return null; }
+    try { bundle = JSON.parse(p.characterBundle); } catch (error) { onError('bundle', error); return null; }
     if (!bundle || typeof bundle !== 'object' || Array.isArray(bundle) || bundle.MemberNumber !== p.memberNumber) return null;
 
     return {
@@ -99,8 +100,10 @@ export function normalizeSharedProfile(raw, now = Date.now()) {
 /**
  * accept(sender, content) → { status: 'ignored' | 'rejected' | 'pending' | 'complete', payload? }
  * ignored：不是分享訊息；rejected：是分享訊息但不合格（呼叫端一樣要吞掉，別讓它進聊天室）。
+ * onError(stage, error)：解碼（'decode'）或 characterBundle 剖析（'bundle'）失敗時回報原因；
+ * 協定模組保持純邏輯，記錄方式由呼叫端注入。驗證欄位的程式錯誤不在此吞掉，會直接往外拋。
  */
-export function createShareAssembler({ now = () => Date.now(), limits = SHARE_LIMITS } = {}) {
+export function createShareAssembler({ now = () => Date.now(), limits = SHARE_LIMITS, onError = noop } = {}) {
     const assemblies = new Map();
 
     const purge = t => { for (const [key, a] of assemblies) if (t - a.createdAt > limits.ttlMs) assemblies.delete(key); };
@@ -146,11 +149,12 @@ export function createShareAssembler({ now = () => Date.now(), limits = SHARE_LI
             if (entry.received < entry.total) return { status: 'pending' };
 
             assemblies.delete(key);
-            try {
-                const raw = JSON.parse(fromBase64Utf8(entry.chunks.join('')));
-                const payload = normalizeSharedProfile(raw, t);
-                return payload ? { status: 'complete', payload } : { status: 'rejected' };
-            } catch { return { status: 'rejected' }; }
+            // 只包住會因輸入損壞而失敗的解碼；之後的驗證若出現程式錯誤要浮現，不當成壞封包。
+            let raw;
+            try { raw = JSON.parse(fromBase64Utf8(entry.chunks.join(''))); }
+            catch (error) { onError('decode', error); return { status: 'rejected' }; }
+            const payload = normalizeSharedProfile(raw, t, onError);
+            return payload ? { status: 'complete', payload } : { status: 'rejected' };
         },
     };
 }

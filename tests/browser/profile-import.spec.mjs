@@ -17,10 +17,13 @@ async function openProfileDatabase(page) {
     ` });
     await page.waitForFunction(() => !!globalThis.profileImport);
     const importer = readFileSync('src/data/profile-import.js', 'utf8').replace(/^import .*;\r?\n/gm, '');
+    // profile-import.js rebuilds worker errors with this helper, so inline the real module as well.
+    const workerError = readFileSync('src/core/worker-error.js', 'utf8').replace(/^export \{[^}]*\};\r?\n/gm, '');
     const statusView = readFileSync('src/panel/panel-profile-import.js', 'utf8').replace(/^import .*;\r?\n/gm, '');
     await page.addScriptTag({ type: 'module', content: `
         const { PDB } = globalThis.profileImport;
         const T = (key, ...args) => key + ' ' + args.join('/');
+        ${workerError}
         ${importer}
         ${statusView}
         Object.assign(globalThis.profileImport, { importProfileFile, showProfileImportProgress });

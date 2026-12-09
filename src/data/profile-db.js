@@ -8,20 +8,23 @@ import { openVersionless } from './idb-open.js';
 function normalizeProfile(profile, allowNameOnly) {
     const memberNumber = Number(profile?.memberNumber);
     if (!Number.isSafeInteger(memberNumber) || memberNumber <= 0 || !Number.isFinite(profile?.seen) || profile.seen <= 0) return null;
-    try {
-        const bundle = typeof profile.characterBundle === 'string' ? JSON.parse(profile.characterBundle) : null;
-        if (typeof profile.characterBundle === 'string' && (!bundle || typeof bundle !== 'object')) return null;
-        if ([profile.name, bundle?.Name].some(value => value !== undefined && typeof value !== 'string')) return null;
-        // BC/WCE serialize an unset nickname as either null or an absent property.
-        if ([profile.lastNick, bundle?.Nickname].some(value => value != null && typeof value !== 'string')) return null;
-        if (bundle ? Number(bundle.MemberNumber) !== memberNumber || !Array.isArray(bundle.Appearance)
-            : !allowNameOnly || typeof profile.name !== 'string') return null;
-        return {
-            memberNumber, name: bundle?.Name || profile.name || '',
-            lastNick: bundle?.Nickname || profile.lastNick || bundle?.Name || profile.name || '',
-            seen: Math.min(profile.seen, Date.now()), ...(bundle ? { characterBundle: profile.characterBundle } : {}),
-        };
-    } catch { return null; }
+    // 只包住會因資料損壞而失敗的 JSON.parse；其餘是純驗證，程式錯誤不要被當成「壞資料」吞掉。
+    let bundle = null;
+    if (typeof profile.characterBundle === 'string') {
+        try { bundle = JSON.parse(profile.characterBundle); }
+        catch (error) { warnLimited('profile bundle parse failed', error); return null; }
+        if (!bundle || typeof bundle !== 'object') return null;
+    }
+    if ([profile.name, bundle?.Name].some(value => value !== undefined && typeof value !== 'string')) return null;
+    // BC/WCE serialize an unset nickname as either null or an absent property.
+    if ([profile.lastNick, bundle?.Nickname].some(value => value != null && typeof value !== 'string')) return null;
+    if (bundle ? Number(bundle.MemberNumber) !== memberNumber || !Array.isArray(bundle.Appearance)
+        : !allowNameOnly || typeof profile.name !== 'string') return null;
+    return {
+        memberNumber, name: bundle?.Name || profile.name || '',
+        lastNick: bundle?.Nickname || profile.lastNick || bundle?.Name || profile.name || '',
+        seen: Math.min(profile.seen, Date.now()), ...(bundle ? { characterBundle: profile.characterBundle } : {}),
+    };
 }
 
 function mergeProfile(existing, incoming) {

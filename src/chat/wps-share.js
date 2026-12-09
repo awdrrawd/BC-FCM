@@ -12,7 +12,7 @@ const WPS_CACHE_MAX = 32;
 const SHARE_GAP_MS = 100;        // 兩塊之間的最小間隔（約每秒 10 則，低於 BC 的 14 則 / 1.2 秒）
 const SHARE_RETRY_MS = 50;       // BC 發送佇列非空時的重試間隔
 const SHARE_STALL_MS = 10_000;   // 佇列一直不空超過這段時間就放棄這次分享
-const _wpsAssembler = createShareAssembler();
+const _wpsAssembler = createShareAssembler({ onError: (stage, error) => warnLimited(`WPS ${stage} failed`, error) });
 const _wpsCache     = new Map();
 let _wpsTokenObserver = null;
 let _wpsSeq = 0;
