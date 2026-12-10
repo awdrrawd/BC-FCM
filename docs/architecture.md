@@ -45,7 +45,7 @@ FCM 掛鉤 22 個 BC 函式；改版後是否仍有效由 [bc-compat.md](bc-comp
 | 聊天 | `ChatRoomMessage`(10/0)、`ChatRoomMessageDisplay`(99) | 0 處理 WPS 隱藏分享訊息 |
 | 房間 | `ChatRoomSync`、`…MemberJoin/Leave/RoomProperties/ReorderPlayers/Single`、`ChatRoomClick`、`ChatRoomLeave` | 面板更新來源；離房會關閉面板 |
 | 畫面 | `DrawProcess`、`DrawCharacter`、`DrawTextFit`、`MainHallRun/Click` | FCM 按鈕與幽靈隱身 |
-| 個人資料頁 | `InformationSheetRun`(9/8/5)、`InformationSheetClick`(8/5) | 9：補畫最後見面；5：擷取原生關係列；8：疊加關係人底線並**優先吃點擊** |
+| 個人資料頁 | `InformationSheetLoad`(0)、`InformationSheetRun`(9/8/5)、`InformationSheetClick`(8/5) | Load（DOM 版資料頁）：加入自己頁面的 FCM 按鈕、最後見面與關係人搜尋按鈕；Run 9（舊 canvas 版）：補畫最後見面；5：擷取原生關係列；8：疊加關係人底線並**優先吃點擊** |
 | 語言 | `TranslationSwitchLanguage` | 取代輪詢 |
 
 與 [AFC](https://github.com/awdrrawd/BC-AFC) 共存時，AFC 以 priority 7 繪製拓展戀人面板，FCM 以 priority 8 繪製於其上並先處理點擊；FCM 只經 `window.Liko.AFC` 的公開 API 取得區塊座標。

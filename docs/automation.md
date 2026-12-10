@@ -10,11 +10,11 @@
 | `npm run check:all` | `check` + `test:browser`（push 前 hook 使用） |
 | `npm run check:bc -- --bc-dir <路徑>` | BC 函式掛鉤追蹤，見 [bc-compat.md](bc-compat.md) |
 
-`npm run validate:project` 檢查：docs 的相對連結、架構圖引用的檔案、`src` 的靜態相對匯入與循環、以及 EN 字典的翻譯缺漏（11 語系的鍵、空字串與 `{0}` 佔位符）與未引用的翻譯鍵（動態前綴自動放行，待確認的鍵列在 `PENDING_UNUSED`，見 [translation-review.md](translation-review.md)；外部連結不發網路請求）。這不是完整的 JavaScript 語意或動態依賴分析，仍搭配正式建置。`scripts/i18n.test.mjs` 另檢查非 i18n 模組中寫死的中文字串、靜態翻譯鍵與備援鍵一致；字型正式名稱、語言自稱與品牌不視為漏翻譯。
+`npm run validate:project` 檢查：docs 的相對連結、架構圖引用的檔案、`src` 的靜態相對匯入與循環、以及 EN 字典的翻譯缺漏（11 語系的鍵、空字串與 `{0}` 佔位符）與未引用的翻譯鍵（動態前綴自動放行，不維護暫存白名單，見 [translation-review.md](translation-review.md)；外部連結不發網路請求）。這不是完整的 JavaScript 語意或動態依賴分析，仍搭配正式建置。`scripts/i18n.test.mjs` 另檢查非 i18n 模組中寫死的中文字串、靜態翻譯鍵與備援鍵一致；字型正式名稱、語言自稱與品牌不視為漏翻譯。
 
 ## 本機 Git hooks
 
-使用 Node.js 24 與 Git。首次 clone 後：
+建議使用 Node.js 24（CI 版本；`package.json` 的 `engines` 容許 `^20.19.0 || >=22.12.0`）與 Git。首次 clone 後：
 
 ```bash
 npm ci
@@ -47,7 +47,7 @@ git config --local fcm.testChannel msedge        # push hook 會讀取；移除�
 
 `.github/workflows/deploy.yml`（名稱 `quality`）在 PR、main push 或手動觸發時：
 
-1. Node 24、`npm ci`（依 lockfile）、`npm run check:i18n`（共用 i18n 副本未被手改）。
+1. 在 `ubuntu-24.04` 執行（不用 `ubuntu-latest`：其 26.04 映像上 Playwright 的 `--with-deps` 會因字型套件缺失而失敗）。Node 24、`npm ci`（依 lockfile）、`npm run check:i18n`（共用 i18n 副本未被手改）。
 2. `npm run check`。
 3. 安裝 Chromium，執行 `npm run test:browser`；失敗時保存截圖、trace 與報告 7 天。
 4. 確認 `dist/` 不含 `tests`（瀏覽器 fixture 不進正式產物）。
