@@ -1,6 +1,6 @@
 import { MOD_VER, cfg, loadCfg } from './config.js';
 import { ensureI18n } from '../i18n/i18n.js';
-import { PDB, Snapshot, detectWCESave, ensureOwnAvatarSnapshot } from '../data/profile-db.js';
+import { PDB, Snapshot, ensureOwnAvatarSnapshot } from '../data/profile-db.js';
 import { buildPanel, registerCommand } from '../panel/panel.js';
 import { _installOocProtect } from '../chat/chat-fx.js';
 import { registerHooks } from './hooks.js';
@@ -25,10 +25,6 @@ async function init() {
 
     Promise.all([PDB.init(), Snapshot.init()]).then(async ([pdbOk]) => {
         if (!pdbOk) warnLimited('Profile DB: no profiles store');
-        const stored = Player?.ExtensionSettings?.FCM?.settings || {};
-        if (stored.saveMode === undefined) {
-            await detectWCESave();
-        }
         if (cfg.avatars) await ensureOwnAvatarSnapshot();
     });
     buildPanel();

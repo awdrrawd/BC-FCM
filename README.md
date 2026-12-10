@@ -37,8 +37,8 @@ One-click actions: view profile, BEEP, message, add/remove friend (the other par
 ### 📋 個人資料與頭像 · Profiles & Avatars
 - **四種保存模式**：不儲存／僅名稱／僅頭像／完整資料；預設不儲存。  
   Four save modes: Off / Name only / Avatar only / Full profile (default: Off).
-- 完整模式與 WCE 的 `bce-past-profiles` 資料庫**共用**，偵測到 WCE 時自動設為完整模式。若 WCE 已在保存，請關閉 FCM 的保存以避免重複寫入。  
-  Full mode shares WCE's `bce-past-profiles` database. If WCE already saves profiles, turn FCM saving off.
+- 完整模式與 WCE 的 `bce-past-profiles` 資料庫**共用**；設定頁偵測到 WCE／LCE 已在保存時只會顯示提示標籤，**不會自動切換模式**。若 WCE 已在保存，請保持 FCM 為「不儲存」以避免重複寫入。  
+  Full mode shares WCE's `bce-past-profiles` database. Settings only shows a tag when WCE/LCE saving is detected and never switches the mode automatically; if WCE already saves profiles, keep FCM on Off to avoid duplicate writes.
 - 頭像快照存於獨立的 `fcm-snapshot` 資料庫；可批次載入好友頭像、清除快取、更新自己的頭像；頭像來源可選 URL／遊戲／無，並有方形或圓形外觀。  
   Avatar snapshots live in a separate `fcm-snapshot` database.
 - Profile 匯出／匯入 JSON（WCE 相容，衝突時以較新的 `seen` 為準）。
