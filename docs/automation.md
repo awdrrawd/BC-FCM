@@ -47,7 +47,7 @@ git config --local fcm.testChannel msedge        # push hook 會讀取；移除�
 
 `.github/workflows/deploy.yml`（名稱 `quality`）在 PR、main push 或手動觸發時：
 
-1. Node 24、`npm ci`（依 lockfile）、`npm run check:i18n`（共用 i18n 副本未被手改）。
+1. 在 `ubuntu-24.04` 執行（不用 `ubuntu-latest`：其 26.04 映像上 Playwright 的 `--with-deps` 會因字型套件缺失而失敗）。Node 24、`npm ci`（依 lockfile）、`npm run check:i18n`（共用 i18n 副本未被手改）。
 2. `npm run check`。
 3. 安裝 Chromium，執行 `npm run test:browser`；失敗時保存截圖、trace 與報告 7 天。
 4. 確認 `dist/` 不含 `tests`（瀏覽器 fixture 不進正式產物）。
