@@ -30,7 +30,7 @@ async function renderRoom(container) {
     const token = getRenderToken();
     clearTimeout(roomSearchDebounce);
     container.innerHTML = '';
-    if (typeof ChatRoomData === 'undefined' || !ChatRoomData) { const em = document.createElement('div'); em.className = 'fcm-empty'; em.textContent = T('notInRoom'); container.appendChild(em); return; }
+    if (!ChatRoomData) { const em = document.createElement('div'); em.className = 'fcm-empty'; em.textContent = T('notInRoom'); container.appendChild(em); return; }
     const isAdmin = amAdmin();
     if (!isAdmin) { const w = document.createElement('div'); w.className = 'fcm-warn'; w.textContent = T('noAdminWarn'); container.appendChild(w); }
 

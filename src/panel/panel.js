@@ -117,7 +117,7 @@ function renderCurrent() {
     // 同步頁籤高亮：外部入口（/profiles 指令、關係網人員查詢、設定按鈕）直接改 uiTab
     //  後只呼叫 renderCurrent，頁籤列的 active 狀態需在此一併更新，否則會停在上次頁籤。
     panelEl.querySelectorAll('.fcm-tab').forEach(x => x.classList.toggle('active', x.dataset.tab === uiTab));
-    const inARoom = !!(typeof ChatRoomData !== 'undefined' && ChatRoomData);
+    const inARoom = !!(ChatRoomData);
     panelEl.querySelectorAll('.fcm-tab[data-tab="room"]').forEach(rt => {
         rt.classList.toggle('fcm-tab-disabled', !inARoom);
         rt.title = inARoom ? '' : T('notInRoom');

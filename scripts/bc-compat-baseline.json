@@ -1,6 +1,5 @@
 {
   "gameVersion": "R134",
-  "commit": "dcf8b3eb00649c8db67f09ef93d917c35b5f220e",
   "functions": {
     "ChatRoomClick": {
       "hash": "49382E96",
@@ -16,6 +15,10 @@
     },
     "ChatRoomMessageDisplay": {
       "hash": "98AEE505",
+      "file": "Screens/Online/ChatRoom/ChatRoom.js"
+    },
+    "ChatRoomSetTarget": {
+      "hash": "46BDC601",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomSync": {
@@ -49,14 +52,6 @@
     "DrawProcess": {
       "hash": "807CA55E",
       "file": "Scripts/Drawing.js"
-    },
-    "DrawTextFit": {
-      "hash": "F9A1B11E",
-      "file": "Scripts/Drawing.js"
-    },
-    "InformationSheetClick": {
-      "hash": "80547B77",
-      "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "InformationSheetLoad": {
       "hash": "1121BD37",

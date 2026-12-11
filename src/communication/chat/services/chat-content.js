@@ -14,8 +14,8 @@ function esc(value) {
 
 function cleanMessage(value) {
     let text = String(value ?? '');
-    // Older releases appended private metadata after these markers. Strip it
-    // whenever stored history or incoming compatibility payloads are rendered.
+    // BC 的 beep 在 \uf124 之後附帶隱藏資料；LianChat 的 JSON 封包則接在文字之後。
+    // 顯示前一律去掉，只留使用者看得到的文字。
     const hiddenIndex = text.indexOf('\uf124');
     if (hiddenIndex >= 0) text = text.slice(0, hiddenIndex);
     const legacyIndex = text.indexOf('{"messageType"');

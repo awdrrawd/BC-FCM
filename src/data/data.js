@@ -8,8 +8,7 @@ const onlineFriendIndex = new Map();
 
 function getOnlineFriend(memberNumber) { return onlineFriendIndex.get(Number(memberNumber)); }
 // DATA HELPERS
-// AFC 戀人清單：優先用 AFC 公開 API（window.Liko.AFC）；退而讀 OnlineSharedSettings.AFC.lovers；
-//  最後才回退舊版 ExtensionSettings.AFC.l（AFC v0.7.0 起戀人已不存於此，僅為相容舊資料）。
+// AFC 戀人清單：優先用 AFC 公開 API（window.Liko.AFC）；退而讀 OnlineSharedSettings.AFC.lovers。
 function parseAFC() {
     try {
         const A = window.Liko && window.Liko.AFC;
@@ -20,10 +19,7 @@ function parseAFC() {
         if (shared && Array.isArray(shared.lovers)) {
             return shared.lovers.map(e => ({ MemberNumber: parseInt(e.memberNumber), Name: e.name || '', addedAt: e.startDate || 0 }));
         }
-        let afc = Player && Player.ExtensionSettings && Player.ExtensionSettings.AFC;
-        if (!afc) return [];
-        if (typeof afc === 'string') afc = JSON.parse(afc);
-        return (afc.l || []).map(e => ({ MemberNumber: parseInt(e[0]), Name: e[1] || '', addedAt: e[3] || 0 }));
+        return [];
     } catch (error) { warnLimited('AFC lover list read failed', error); return []; }
 }
 function getSubSet() {
@@ -71,7 +67,7 @@ function getDisplayName(mn, nickOverride) {
     // 1. 在線角色（房間內）
     const C = ChatRoomCharacter && ChatRoomCharacter.find(c => c.MemberNumber === mn);
     if (C) {
-        if (useNick && typeof CharacterNickname === 'function') {
+        if (useNick) {
             const n = CharacterNickname(C); if (n) return n;
         }
         return C.Name || `#${mn}`;
@@ -214,7 +210,7 @@ function _getWhisperTargetMN() {
                     // Search in current room
                     if (ChatRoomCharacter) {
                         const found = ChatRoomCharacter.find(c => {
-                            const nick = (typeof CharacterNickname === 'function' ? CharacterNickname(c) : '') || '';
+                            const nick = CharacterNickname(c) || '';
                             return c.Name.toLowerCase().startsWith(query) || nick.toLowerCase().startsWith(query);
                         });
                         if (found) return found.MemberNumber;
@@ -234,7 +230,7 @@ function _getWhisperTargetMN() {
         }
         // BC global: set when player clicks on someone in chat.
         // Used as fallback when no /w /whisper /beep command resolved a target.
-        if (typeof ChatRoomTargetMemberNumber !== 'undefined' && ChatRoomTargetMemberNumber > 0) return ChatRoomTargetMemberNumber;
+        if (ChatRoomTargetMemberNumber > 0) return ChatRoomTargetMemberNumber;
     } catch (error) { warnLimited('whisper target resolution failed', error); }
     return null;
 }
@@ -258,7 +254,6 @@ function setOnlineFriends(rows) {
 }
 function requestOnlineFriends() {
     try {
-        if (typeof ServerSend !== 'function') return false;
         ServerSend('AccountQuery', { Query: 'OnlineFriends' });
         return true;
     } catch (error) {
