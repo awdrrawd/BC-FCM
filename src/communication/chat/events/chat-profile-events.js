@@ -17,18 +17,16 @@ function bindChatProfileEvents({ root, getPlayer, renderChat, saveProfile, setSt
     root.querySelector('[data-profile-nickname]')?.addEventListener('input', event => {
         const player = getPlayer();
         const value = event.target.value.trim();
-        const status = value && typeof globalThis.CharacterValidateNickname === 'function'
-            ? globalThis.CharacterValidateNickname(player, value, false)
-            : null;
-        event.target.setCustomValidity(status ? (typeof globalThis.TextGet === 'function' ? globalThis.TextGet(status) : status) : '');
+        const status = value ? globalThis.CharacterValidateNickname(player, value, false) : null;
+        event.target.setCustomValidity(status ? globalThis.TextGet(status) : '');
     });
     root.querySelector('[data-profile-nickname-confirm]')?.addEventListener('click', () => {
         const player = getPlayer();
         const input = root.querySelector('[data-profile-nickname]');
         const nickname = input?.value.trim() || '';
-        const status = typeof globalThis.CharacterSetNickname === 'function' ? globalThis.CharacterSetNickname(player, nickname) : null;
+        const status = globalThis.CharacterSetNickname(player, nickname);
         if (status && status !== 'NicknameLocked') {
-            input.setCustomValidity(typeof globalThis.TextGet === 'function' ? globalThis.TextGet(status) : status);
+            input.setCustomValidity(globalThis.TextGet(status));
             input.reportValidity();
             return;
         }

@@ -6,7 +6,6 @@ import { PROFILE_SHARE_PREFIX, buildShareMessages, chunkSizeFor, createShareAsse
 // PROFILESHARE 收發（協定細節與接收端安全限制在 wps-protocol.js）。
 // 接收優先序：FCM > LCE > 獨立 WPS；FCM 載入時，其他兩者會讓出接收。
 
-const PROFILE_SHARE_OPEN_MARK = 'PROFILESHARE_OPEN';
 const WPS_CACHE_TTL = 30 * 60 * 1000;
 const WPS_CACHE_MAX = 32;
 const SHARE_GAP_MS = 100;        // 兩塊之間的最小間隔（約每秒 10 則，低於 BC 的 14 則 / 1.2 秒）
@@ -14,7 +13,6 @@ const SHARE_RETRY_MS = 50;       // BC 發送佇列非空時的重試間隔
 const SHARE_STALL_MS = 10_000;   // 佇列一直不空超過這段時間就放棄這次分享
 const _wpsAssembler = createShareAssembler({ onError: (stage, error) => warnLimited(`WPS ${stage} failed`, error) });
 const _wpsCache     = new Map();
-let _wpsTokenObserver = null;
 let _wpsSeq = 0;
 let _wpsInFlight = false;        // 同一時間只送一份，避免連按「分享」塞滿 BC 的發送佇列
 
@@ -26,11 +24,10 @@ function isProfileShareMessage(data) {
     return !!data?.Content && data.Content.startsWith(PROFILE_SHARE_PREFIX);
 }
 
-// ChatRoomSendLocal 以 HTML 顯示內容，且下方會把 token 換成按鈕：名稱一律跳脫，
-// 連方括號也跳脫，避免對方在名稱裡塞出假的 [PROFILESHARE_OPEN …] 標記。
+// ChatRoomSendLocal 以 HTML 顯示內容：來自對方的名稱一律跳脫。
 function escapeHtml(value) {
-    return String(value).replace(/[&<>"'[\]]/g, char => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '[': '&#91;', ']': '&#93;'
+    return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[char]);
 }
 
@@ -41,22 +38,12 @@ function pruneWpsCache(now = Date.now()) {
     while (_wpsCache.size > WPS_CACHE_MAX) _wpsCache.delete(_wpsCache.keys().next().value);
 }
 
-// BC 的單則訊息上限；它可能是頂層 const（不在 globalThis 上），所以兩種都讀。
-function bcMaxMessageChars() {
-    try {
-        if (typeof ServerChatMessageMaxLength !== 'undefined') return Number(ServerChatMessageMaxLength);
-    } catch { /* 讀不到就退回 globalThis */ }
-    return Number(globalThis.ServerChatMessageMaxLength);
-}
+// BC 的單則訊息上限（`var`，同時掛在 globalThis 上）與送出佇列長度。
+function bcMaxMessageChars() { return Number(ServerChatMessageMaxLength); }
 
-function bcSendQueueLength() {
-    try {
-        if (typeof ServerSendRateLimitQueue !== 'undefined' && Array.isArray(ServerSendRateLimitQueue)) return ServerSendRateLimitQueue.length;
-    } catch { /* 選用訊號，讀不到就當作空 */ }
-    return 0;
-}
+function bcSendQueueLength() { return ServerSendRateLimitQueue.length; }
 
-const inChatRoom = () => typeof ChatRoomData !== 'undefined' && !!ChatRoomData;
+const inChatRoom = () => !!ChatRoomData;
 
 /**
      * 依序送出分塊：BC 發送佇列非空就讓路，塊與塊之間至少隔 SHARE_GAP_MS。
@@ -86,11 +73,11 @@ function sendShareChunks(contents) {
 }
 
 function localNotice(text) {
-    if (typeof ChatRoomSendLocal === 'function') ChatRoomSendLocal(escapeHtml(text), 0);
+    ChatRoomSendLocal(escapeHtml(text), 0);
 }
 
 async function wpsShareProfile(memberNumber) {
-    if (!inChatRoom() || typeof ServerSend !== 'function') return false;
+    if (!inChatRoom()) return false;
     if (_wpsInFlight) { localNotice(T('shareBusyMsg')); return false; }
     _wpsInFlight = true;
     try {
@@ -102,7 +89,7 @@ async function wpsShareProfile(memberNumber) {
             sharedAt: Date.now(),
             from: {
                 memberNumber: Player?.MemberNumber,
-                name: (typeof CharacterNickname === 'function' ? CharacterNickname(Player) : null)
+                name: CharacterNickname(Player)
                         || Player?.Nickname || Player?.Name || String(Player?.MemberNumber)
             },
             profile: { memberNumber: prof.memberNumber, name: prof.name, lastNick: prof.lastNick, seen: prof.seen, characterBundle: prof.characterBundle }
@@ -133,8 +120,8 @@ function wpsHandleMessage(data) {
 
         const { profile: p, fromName: claimedName } = result.payload;
         // 來源以伺服器附的送出者為準，不採用 payload 自稱的名字。
-        const known = typeof ChatRoomCharacter !== 'undefined' ? ChatRoomCharacter.find(c => Number(c?.MemberNumber) === sender) : null;
-        const fromName = (known && typeof CharacterNickname === 'function' ? CharacterNickname(known) : null) || claimedName || String(sender);
+        const known = ChatRoomCharacter.find(c => Number(c?.MemberNumber) === sender);
+        const fromName = (known ? CharacterNickname(known) : null) || claimedName || String(sender);
 
         // 開啟用的快取鍵由接收端自己產生（不採用對方自訂的 sharedAt）。
         const cacheId = Date.now() * 1000 + (_wpsSeq++ % 1000);
@@ -142,70 +129,39 @@ function wpsHandleMessage(data) {
         pruneWpsCache();
 
         const displayName = p.lastNick || p.name || p.memberNumber;
-        const openToken = `[${PROFILE_SHARE_OPEN_MARK} ${cacheId} ${p.memberNumber}]`;
+        const openButton = `<span class="fcmShareOpen" data-key="${cacheId}:${p.memberNumber}" style="color:#885CB0;cursor:pointer;user-select:none;">${TH('shareOpen')}</span>`;
         const seenDate = new Date(p.seen);
         const seenText = `${seenDate.getFullYear()}/${seenDate.getMonth() + 1}/${seenDate.getDate()}`;
-        if (typeof ChatRoomSendLocal === 'function') {
-            ChatRoomSendLocal(T('shareRecvMsg', escapeHtml(fromName), `${openToken} ${escapeHtml(displayName)} (${p.memberNumber})`, seenText), 0);
-        }
+        ChatRoomSendLocal(T('shareRecvMsg', escapeHtml(fromName), `${openButton} ${escapeHtml(displayName)} (${p.memberNumber})`, seenText), 0);
         // 收到就保存（與 LCE、獨立 WPS 一致），不必點「開啟」；只有比本機新的才會覆蓋。
         void PDB.receiveShared(p);
     } catch (e) { warnLimited('WPS parse error', e); }
     return true;
 }
 
-function wpsProcessOpenTokens(element) {
-    if (element.dataset.fcmShareProcessed === '1') return;
-    const html = element.innerHTML;
-    if (!html || !html.includes(PROFILE_SHARE_OPEN_MARK)) return;
-    const replaced = html.replace(
-        /\[PROFILESHARE_OPEN\s+(\d+)\s+(\d+)\]/g,
-        (m, cacheId, memberNumber) => {
-            const key = `${cacheId}:${memberNumber}`;
-            if (!_wpsCache.has(key)) return m;
-            return `<span class="fcmShareOpen" data-key="${key}" style="color:#885CB0;cursor:pointer;user-select:none;">${TH('shareOpen')}</span>`;
-        }
-    );
-    if (replaced !== html) {
-        element.innerHTML = replaced;
-        element.dataset.fcmShareProcessed = '1';
-        element.querySelectorAll('.fcmShareOpen').forEach(el => {
-            if (el.dataset.bound) return;
-            el.dataset.bound = '1';
-            el.onselectstart = () => false;
-            el.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); });
-            el.addEventListener('click', e => {
-                e.preventDefault(); e.stopPropagation();
-                const entry = _wpsCache.get(el.dataset.key);
-                if (!entry) return;
-                const p = entry.profile;
-                try {
-                    const C = CharacterLoadOnline(JSON.parse(p.characterBundle), p.memberNumber);
-                    markSeen(C, p);
-                    InformationSheetLoadCharacter(C);
-                } catch (error) { warnLimited('WPS shared profile open failed', error); }
-                // 檢視的是分享當下的資料（記憶體快取），不受本機資料更新影響；收到時已保存，這裡再呼叫無害。
-                void PDB.receiveShared(p);
-            });
-        });
-    }
+// 「開啟」按鈕直接隨本機訊息輸出，點擊由單一委派監聽處理（不需事後掃描 DOM）。
+let _wpsOpenHandlerInstalled = false;
+function installWpsOpenHandler() {
+    if (_wpsOpenHandlerInstalled) return;
+    _wpsOpenHandlerInstalled = true;
+    document.addEventListener('mousedown', event => {
+        if (event.target.closest?.('.fcmShareOpen')) { event.preventDefault(); event.stopPropagation(); }
+    }, true);
+    document.addEventListener('click', event => {
+        const button = event.target.closest?.('.fcmShareOpen');
+        if (!button) return;
+        event.preventDefault(); event.stopPropagation();
+        const entry = _wpsCache.get(button.dataset.key);
+        if (!entry) return;
+        const p = entry.profile;
+        try {
+            const C = CharacterLoadOnline(JSON.parse(p.characterBundle), p.memberNumber);
+            markSeen(C, p);
+            InformationSheetLoadCharacter(C);
+        } catch (error) { warnLimited('WPS shared profile open failed', error); }
+        // 檢視的是分享當下的資料（記憶體快取），不受本機資料更新影響；收到時已保存，這裡再呼叫無害。
+        void PDB.receiveShared(p);
+    }, true);
 }
 
-function observeWpsOpenTokens() {
-    if (_wpsTokenObserver || !document.body) return;
-    const processTree = node => {
-        const element = node instanceof Element ? node : node.parentElement;
-        if (!element) return;
-        if (element.matches('.ChatMessageLocalMessage')) wpsProcessOpenTokens(element);
-        element.querySelectorAll?.('.ChatMessageLocalMessage').forEach(wpsProcessOpenTokens);
-        const parentMessage = element.closest?.('.ChatMessageLocalMessage');
-        if (parentMessage) wpsProcessOpenTokens(parentMessage);
-    };
-    document.querySelectorAll('.ChatMessageLocalMessage').forEach(wpsProcessOpenTokens);
-    _wpsTokenObserver = new MutationObserver(records => {
-        for (const record of records) record.addedNodes.forEach(processTree);
-    });
-    _wpsTokenObserver.observe(document.body, { childList: true, subtree: true });
-}
-
-export { PROFILE_SHARE_PREFIX, isProfileShareMessage, wpsShareProfile, wpsHandleMessage, wpsProcessOpenTokens, observeWpsOpenTokens };
+export { PROFILE_SHARE_PREFIX, isProfileShareMessage, wpsShareProfile, wpsHandleMessage, installWpsOpenHandler };

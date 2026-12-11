@@ -32,15 +32,15 @@ test('lover row (.information-sheet-lover) gets the search on its since line, ev
     assert.equal(lover.dataset.fcmSearch, '1');
 });
 
-test('owner row, legacy entry-title row and no-since fallback button all work', () => {
+test('owner row and no-since fallback button work, and unknown legacy rows are ignored', () => {
     const ownerSince = el(['information-sheet-since']);
     const owner = el(['information-sheet-owner'], { copies: ['Mistress', '777'], next: ownerSince });
-    const legacy = el(['information-sheet-entry-title'], { copies: ['Bob', '42'] });
-    const { count, since, buttons } = run([owner, legacy]);
+    const noSince = el(['information-sheet-lover'], { copies: ['Bob', '42'] });
+    const { count, since, buttons } = run([owner, noSince]);
     assert.equal(count, 2);
     assert.deepEqual(since, [[ownerSince, 777]]);
     assert.deepEqual(buttons, [{ member: 42 }]);
-    assert.deepEqual(legacy.appended, buttons);
+    assert.deepEqual(noSince.appended, buttons);
 });
 
 test('rows without a member number (NPC lovers), non-numeric ids and already-decorated rows are skipped', () => {

@@ -1,8 +1,7 @@
 // BC 資訊頁（InformationSheet）的關係列：主人 (.information-sheet-owner)、戀人 (.information-sheet-lover)。
-// 舊版 BC 的戀人列叫 .information-sheet-entry-title，一併保留相容。
 // 注意：不能限定在 .information-sheet-relations-slot 底下 —— BC 只有在「非本人、非線上角色」時才會
 // 包這層容器，本人／線上角色的關係區塊是直接放在頁面欄位裡，限定容器會讓戀人行永遠找不到。
-export const INFO_RELATION_ROW_SELECTOR = '.information-sheet-owner, .information-sheet-lover, .information-sheet-entry-title';
+export const INFO_RELATION_ROW_SELECTOR = '.information-sheet-owner, .information-sheet-lover';
 
 /**
  * 為資訊頁每個帶會員編號的關係列掛上搜尋入口。

@@ -114,7 +114,7 @@ const chatSender = createChatSender({
         const saved = await PDB.get(memberNumber);
         if (saved?.characterBundle) return { memberNumber, seen: saved.seen, characterBundle: saved.characterBundle };
         const live = character(memberNumber);
-        if (!live || typeof globalThis.ServerAppearanceBundle !== 'function') return null;
+        if (!live) return null;
         return { memberNumber, seen: Date.now(), characterBundle: JSON.stringify({ MemberNumber: memberNumber, Name: live.Name || '',
             Nickname: live.Nickname || '', Description: live.Description || '', LabelColor: live.LabelColor,
             Appearance: globalThis.ServerAppearanceBundle(live.Appearance || []), Lovership: live.Lovership || [], Title: live.Title || '' }) };

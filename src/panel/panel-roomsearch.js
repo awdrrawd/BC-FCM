@@ -95,7 +95,7 @@ async function renderRoomSearch(container) {
 
     function renderResults() {
         scroll.innerHTML = '';
-        const currentRoomName = (typeof ChatRoomData !== 'undefined' && ChatRoomData) ? ChatRoomData.Name : null;
+        const currentRoomName = (ChatRoomData) ? ChatRoomData.Name : null;
         let list = [...getRoomResults()].sort((a, b) => {
             const aF = _favRooms.has(a.Name) ? 1 : 0, bF = _favRooms.has(b.Name) ? 1 : 0;
             const aFr = onlineFriends.filter(f => f.ChatRoomName === a.Name).length;
@@ -178,7 +178,7 @@ async function renderRoomSearch(container) {
             const btnRow2 = document.createElement('div'); btnRow2.style.cssText = 'display:flex;flex-direction:row;gap:5px;flex-shrink:0;';
             btnRow2.appendChild(joinBtn);
             // 分享按鈕：僅在聊天室中顯示，把房間資訊發送到聊天室（含 FCM 專屬加入按鈕）
-            if (typeof ChatRoomData !== 'undefined' && ChatRoomData) {
+            if (ChatRoomData) {
                 const shareBtn = mkBtn(T('roomShareBtn'), 'fcm-btn-purple', () => shareRoomToChat(room));
                 shareBtn.style.cssText += ';padding:7px 16px;font-size:13px;font-weight:700;flex-shrink:0;';
                 shareBtn.title = T('roomShareBtn');

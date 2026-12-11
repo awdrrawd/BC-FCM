@@ -9,7 +9,7 @@ import { buildFriendList } from '../data/data.js';
 import { mkBtn, mkToggle, refreshSnapshotsForList } from './panel-widgets.js';
 import { exportProfiles, importProfiles } from './panel-people.js';
 import { showProfileImportProgress } from './panel-profile-import.js';
-import { _applyWhisperStyle, _removeWhisperAvatar, _installOocProtect, _uninstallOocProtect } from '../chat/chat-fx.js';
+import { _applyWhisperStyle, _updateWhisperAvatar, _removeWhisperAvatar, _installOocProtect, _uninstallOocProtect } from '../chat/chat-fx.js';
 import { renderCurrent, reopenForLang } from './panel-controller.js';
 import { refreshChatSettings } from '../communication/chat.js';
 import { playNotificationSound, saveCustomNotificationSound } from '../communication/chat-audio.js';
@@ -31,7 +31,7 @@ function renderSettings(container) {
         info.appendChild(lbl); info.appendChild(nt); row.appendChild(info); row.appendChild(tog);
         return row;
     }
-    function balloonSelectRow(label, note, cfgKey, legacyKey) {
+    function balloonSelectRow(label, note, cfgKey) {
         const row = document.createElement('div'); row.className = 'fcm-set-row';
         const info = document.createElement('div'); info.style.flex = '1';
         const lbl = document.createElement('div'); lbl.className = 'fcm-set-label'; lbl.textContent = label;
@@ -40,7 +40,7 @@ function renderSettings(container) {
         [['off', T('balloonOff')], ['top-left', `⬉ ${T('balloonTopLeft')}`], ['middle-left', `⭠ ${T('balloonMiddleLeft')}`], ['bottom-left', `⬋ ${T('balloonBottomLeft')}`], ['top-right', `⬈ ${T('balloonTopRight')}`], ['middle-right', `⭢ ${T('balloonMiddleRight')}`], ['bottom-right', `⬊ ${T('balloonBottomRight')}`]].forEach(([value, text]) => {
             const option = document.createElement('option'); option.value = value; option.textContent = text; option.selected = cfg[cfgKey] === value; select.appendChild(option);
         });
-        select.addEventListener('change', () => { cfg[cfgKey] = select.value; cfg[legacyKey] = select.value !== 'off'; saveCfg(); refreshChatSettings(); });
+        select.addEventListener('change', () => { cfg[cfgKey] = select.value; saveCfg(); refreshChatSettings(); });
         info.appendChild(lbl); info.appendChild(nt); row.appendChild(info); row.appendChild(select);
         return row;
     }
@@ -79,8 +79,7 @@ function renderSettings(container) {
     // popup 渲染下拉清單，該模式下 option 不繼承 select 的字體，不各自設國旗就會退化成 TW/CN 字母。
     const FLAG_FONT = '"Twemoji Country Flags",-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif';
     langSel.style.fontFamily = FLAG_FONT;
-    // 舊值相容：把已存的 zh/en 映射回 TW/EN 供下拉選單正確選取
-    const _curLang = cfg.lang === 'zh' ? 'TW' : cfg.lang === 'en' ? 'EN' : (cfg.lang || 'auto');
+    const _curLang = cfg.lang || 'auto';
     FCM_LANGS.forEach(v => {
         const o = document.createElement('option'); o.value = v; o.style.fontFamily = FLAG_FONT; o.textContent = (FCM_LANG_FLAGS[v] ? FCM_LANG_FLAGS[v] + ' ' : '') + (FCM_LANG_NAMES[v] || v); if (v === _curLang) o.selected = true; langSel.appendChild(o);
     });
@@ -239,7 +238,7 @@ function renderSettings(container) {
         await PDB.batchGet(friendMns);
         for (const mn of friendMns) {
             const p = _pc[mn]; if (!p || !p.characterBundle) continue;
-            try { const data = JSON.parse(p.characterBundle); if (typeof CharacterLoadOnline === 'function') { const C = CharacterLoadOnline(data, mn); if (C && typeof CharacterRefresh === 'function') CharacterRefresh(C, false, undefined); } } catch (error) { warnLimited(`saved profile refresh failed (${mn})`, error); }
+            try { const data = JSON.parse(p.characterBundle); const C = CharacterLoadOnline(data, mn); if (C) CharacterRefresh(C, false, undefined); } catch (error) { warnLimited(`saved profile refresh failed (${mn})`, error); }
             await new Promise(r => setTimeout(r, 20));
         }
         let remaining = waitMs;
@@ -318,7 +317,7 @@ function renderSettings(container) {
     }
     exportRow.appendChild(mkActionBtn(T('exportProfiles'), T('exportNote'), 'fcm-btn-blue', async () => {
         const n = await exportProfiles();
-        if (n > 0 && typeof ChatRoomSendLocal === 'function') ChatRoomSendLocal(T('exportDone', n), 5000);
+        if (n > 0) ChatRoomSendLocal(T('exportDone', n), 5000);
     }));
     exportRow.appendChild(mkActionBtn(T('importProfiles'), T('importNote'), 'fcm-btn-green', () => {
         if (document.querySelector('#fcm-profile-import-progress[aria-busy="true"]')) return;
@@ -329,7 +328,7 @@ function renderSettings(container) {
             const status = showProfileImportProgress();
             for (const button of exportRow.querySelectorAll('button')) button.disabled = true;
             const notify = message => {
-                if (typeof ChatRoomSendLocal === 'function') ChatRoomSendLocal(message, 10000);
+                if (ServerPlayerIsInChatRoom()) ChatRoomSendLocal(message, 10000);   // 房外 ChatRoomSendLocal 不會顯示
                 else globalThis.alert(message);
             };
             try {
@@ -359,9 +358,9 @@ function renderSettings(container) {
     wrap.appendChild(settingRow(T('mergeWhispers'), T('mergeWhispersNote'), cfg.mergeWhispers !== false, v => { cfg.mergeWhispers = v; saveCfg(); refreshChatSettings(); }));
     wrap.appendChild(settingRow(T('takeoverChatButtons'), T('takeoverChatButtonsNote'), cfg.takeoverFcmChatButtons, v => { cfg.takeoverFcmChatButtons = v; saveCfg(); }));
     divider();
-    wrap.appendChild(balloonSelectRow(T('persistentBalloon'), T('persistentBalloonNote'), 'balloonPlacement', 'persistentBalloon'));
+    wrap.appendChild(balloonSelectRow(T('persistentBalloon'), T('persistentBalloonNote'), 'balloonPlacement'));
     divider();
-    wrap.appendChild(balloonSelectRow(T('individualBalloons'), T('individualBalloonsNote'), 'userBalloonPlacement', 'individualBalloons'));
+    wrap.appendChild(balloonSelectRow(T('individualBalloons'), T('individualBalloonsNote'), 'userBalloonPlacement'));
     divider();
     wrap.appendChild(settingRow(T('balloonSnap'), T('balloonSnapNote'), cfg.balloonSnap, v => { cfg.balloonSnap = v; saveCfg(); }));
     divider();
@@ -424,10 +423,10 @@ function renderSettings(container) {
     presets.forEach(color => {
         const sw = document.createElement('button');
         sw.style.cssText = `width:24px;height:24px;border-radius:50%;background:${color};border:2.5px solid ${cfg.whisperColor===color?'#fff':'transparent'};cursor:pointer;flex-shrink:0;transition:border .15s;`;
-        sw.addEventListener('click', () => { cfg.whisperColor = color; saveCfg(); updateColorBtn(color); allSwatches.forEach(s => s.style.borderColor = 'transparent'); sw.style.borderColor = '#fff'; customInp.value = color; });
+        sw.addEventListener('click', () => { cfg.whisperColor = color; saveCfg(); _applyWhisperStyle(); updateColorBtn(color); allSwatches.forEach(s => s.style.borderColor = 'transparent'); sw.style.borderColor = '#fff'; customInp.value = color; });
         allSwatches.push(sw); swatchRow.appendChild(sw);
     });
-    customInp.addEventListener('input', () => { cfg.whisperColor = customInp.value; saveCfg(); updateColorBtn(customInp.value); allSwatches.forEach(s => s.style.borderColor = 'transparent'); });
+    customInp.addEventListener('input', () => { cfg.whisperColor = customInp.value; saveCfg(); _applyWhisperStyle(); updateColorBtn(customInp.value); allSwatches.forEach(s => s.style.borderColor = 'transparent'); });
     swatchRow.appendChild(customInp); wiColorPanel.appendChild(swatchRow);
     wiColorLabelBtn.addEventListener('click', () => wiColorBtn.click());
     wiColorBtn.addEventListener('click', () => { wiColorOpen = !wiColorOpen; wiColorPanel.style.display = wiColorOpen ? 'block' : 'none'; wiColorBtn.style.borderColor = wiColorOpen ? '#d0a0ff' : '#6040a0'; });
@@ -440,7 +439,7 @@ function renderSettings(container) {
     // ── Whisper Avatar ────────────────────────
     wrap.appendChild(settingRow(T('whisperAvatarLabel'), T('whisperAvatarNote'), cfg.whisperAvatar, v => {
         cfg.whisperAvatar = v; saveCfg();
-        if (!v) _removeWhisperAvatar();
+        if (v) _updateWhisperAvatar(); else _removeWhisperAvatar();
     }));
     divider();
 

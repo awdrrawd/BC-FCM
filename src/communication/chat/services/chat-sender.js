@@ -11,9 +11,8 @@ function createChatSender({ offlineQueue, isFriend, canSendWhisper, sendServer, 
         const target = payload.target;
         if (channel === 'whisper' && !canSendWhisper(target)) return false;
         if (channel !== 'whisper' && payload.content.length > 1000) return false;
-        const data = channel !== 'whisper' ? null : typeof globalThis.ChatRoomGenerateChatRoomChatMessage === 'function'
-            ? globalThis.ChatRoomGenerateChatRoomChatMessage('Whisper', payload.content, payload.nativeReplyId || '')
-            : { Type: 'Whisper', Content: payload.content, Dictionary: payload.nativeReplyId ? [{ Tag: 'ReplyId', ReplyId: payload.nativeReplyId }] : [] };
+        const data = channel !== 'whisper' ? null
+            : globalThis.ChatRoomGenerateChatRoomChatMessage('Whisper', payload.content, payload.nativeReplyId || '');
         if (data) payload.wireContent = data.Content;
         const enhanced = payload.profiles.length > 0;
         if (enhanced) {

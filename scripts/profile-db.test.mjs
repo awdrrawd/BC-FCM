@@ -14,6 +14,7 @@ const imports = registerHooks({ load(url, context, next) {
     }
     return next(url, context);
 } });
+globalThis.CharacterNickname = C => C.Nickname || C.Name;   // BC's CharacterNickname
 const { PDB, Snapshot, _pc, syncRoomAvatar } = await import('../src/data/profile-db.js');
 const { cfg } = await import('../src/core/config.js');
 imports.deregister();

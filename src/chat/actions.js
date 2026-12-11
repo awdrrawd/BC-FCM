@@ -59,7 +59,7 @@ function doBeep(mn) {
         const msg = ta.value.trim();
         host.close();
         sendAfterPaint(() => {
-            if (sendBcxAwareBeep({ MemberNumber: mn, BeepType: '', Message: msg || undefined }) && typeof FriendListBeepLog !== 'undefined') FriendListBeepLog.push({ MemberNumber: mn, MemberName: name, Sent: true, Time: new Date(), Message: msg });
+            if (sendBcxAwareBeep({ MemberNumber: mn, BeepType: '', Message: msg || undefined })) FriendListBeepLog.push({ MemberNumber: mn, MemberName: name, Sent: true, Time: new Date(), Message: msg });
         });
     });
     host.listen(ta, 'keydown', event => { if (event.key === 'Enter' && event.ctrlKey) { event.preventDefault(); sendBtn.click(); } if (event.key === 'Escape') host.close(); event.stopPropagation(); });
@@ -75,16 +75,16 @@ function doBeep(mn) {
                     const sent = sendBcxAwareBeep({
                         MemberNumber: mn, BeepType: '',
                         Message: 'summon',
-                        ChatRoomName: (typeof ChatRoomData !== 'undefined' && ChatRoomData) ? ChatRoomData.Name : undefined,
-                        ChatRoomSpace: (typeof ChatRoomData !== 'undefined' && ChatRoomData) ? ChatRoomData.Space : undefined,
+                        ChatRoomName: ChatRoomData ? ChatRoomData.Name : undefined,
+                        ChatRoomSpace: ChatRoomData ? ChatRoomData.Space : undefined,
                     });
                     if (!sent) return;
                 } catch(e) { warnLimited('summon error', e); }
-                if (typeof FriendListBeepLog !== 'undefined') FriendListBeepLog.push({ MemberNumber: mn, MemberName: name, Sent: true, Time: new Date(), Message: '[summon]' });
+                FriendListBeepLog.push({ MemberNumber: mn, MemberName: name, Sent: true, Time: new Date(), Message: '[summon]' });
             });
         }, T('beepSummon'));
     });
-    if (typeof ChatRoomData === 'undefined' || !ChatRoomData) {
+    if (!ChatRoomData) {
         summonBtn.disabled = true;
         summonBtn.title = T('beepSummonNoRoom');
     }
@@ -94,7 +94,7 @@ function doBeep(mn) {
 }
 
 function doWhisper(mn) { const el = document.getElementById('InputChat'); if (el) { el.value = `/w ${mn} `; el.focus(); } minimizePanel(); }
-function doAddFriend(mn) { mn = parseInt(mn); if (!isFriendOf(mn) && typeof ChatRoomListManipulation === 'function') { ChatRoomListManipulation(Player.FriendList, true, mn.toString()); notifyPanelChange('relations'); } }
+function doAddFriend(mn) { mn = parseInt(mn); if (!isFriendOf(mn)) { ChatRoomListManipulation(Player.FriendList, true, mn.toString()); notifyPanelChange('relations'); } }
 
 // ── Bug fix: doToggleList no longer calls showConfirm internally ──
 // All confirmation is handled exclusively at the call site.
@@ -105,19 +105,11 @@ function doToggleList(mn, listType, add) {
     else if (listType === 'black') list = Player.BlackList;
     else if (listType === 'ghost') { try { list = Player.GhostList; } catch { list = null; } }
     if (!Array.isArray(list)) return;
-    try {
-        if (typeof ChatRoomListManipulation === 'function') { ChatRoomListManipulation(list, add, String(mn)); }
-        else {
-            const idx2 = list.indexOf(mn);
-            if (add && idx2 < 0) list.push(mn);
-            else if (!add && idx2 >= 0) list.splice(idx2, 1);
-            const d = {}; d[listType === 'white' ? 'WhiteList' : listType === 'black' ? 'BlackList' : 'GhostList'] = list;
-            if (typeof ServerAccountUpdate !== 'undefined') ServerAccountUpdate.QueueData(d);
-        }
-    } catch(e) { warnLimited('doToggleList', e); }
+    try { ChatRoomListManipulation(list, add, String(mn)); }
+    catch(e) { warnLimited('doToggleList', e); }
     notifyPanelChange('relations');
 }
-function doRemoveFriend(mn) { mn = parseInt(mn); if (typeof ChatRoomListManipulation === 'function') { ChatRoomListManipulation(Player.FriendList, false, mn.toString()); notifyPanelChange('relations'); } }
+function doRemoveFriend(mn) { mn = parseInt(mn); ChatRoomListManipulation(Player.FriendList, false, mn.toString()); notifyPanelChange('relations'); }
 
 // 實際加入房間（無確認），由詳細資訊確認流程共用。
 function _doJoinRoom(roomName) {
@@ -127,17 +119,17 @@ function _doJoinRoom(roomName) {
     closePanel();
     // 先離開並切到 ChatSearch（同步）：把畫面弄離 ChatRoom，避免 join 回來時 ChatRoomRun 讀到 null 而崩潰。
     try {
-        if (typeof ChatRoomLeave === 'function') ChatRoomLeave();
-        if (typeof CommonSetScreen === 'function') CommonSetScreen('Online', 'ChatSearch');
+        ChatRoomLeave();
+        CommonSetScreen('Online', 'ChatSearch');
     } catch (e) { warnLimited('leaveRoom', e); }
     // 隔一小段再送 join：模擬 BC 手動換房的人為延遲，讓伺服器先處理完「離開」，
     //  否則 leave 與 join 擠在同一 tick 會被伺服器判定為重複加入。
     // ponytail: 固定 150ms 緩衝；連線很慢時可調長，這是需要依實際延遲微調的旋鈕。
     setTimeout(() => {
         try {
-            ChatSearchLastQueryJoinTime = typeof CommonTime === 'function' ? CommonTime() : Date.now();
+            ChatSearchLastQueryJoinTime = CommonTime();
             ChatSearchLastQueryJoin = roomName;
-            if (typeof ServerSend === 'function') ServerSend('ChatRoomJoin', { Name: roomName });
+            ServerSend('ChatRoomJoin', { Name: roomName });
         } catch (e) { warnLimited('joinRoom', e); }
     }, 150);
 }
@@ -211,7 +203,7 @@ function sendFriendReqNotify(mn) {
         // 借用 Leash 通道送 FCM 標籤，但刻意不附 ChatRoomName / ChatRoomSpace。
         // 接收端 FCM 會在 ServerAccountBeep hook 中攔截，不交給遊戲牽引流程。
         ServerSend('AccountBeep', { MemberNumber: mn, BeepType: 'Leash', IsSecret: true, Message: FRIENDREQ_MSG });
-        if (typeof ChatRoomSendLocal === 'function') ChatRoomSendLocal(T('friendReqSent', getDisplayName(mn)), 5000);
+        ChatRoomSendLocal(T('friendReqSent', getDisplayName(mn)), 5000);
     } catch (e) { warnLimited('sendFriendReqNotify', e); }
 }
 
@@ -224,7 +216,6 @@ function handleIncomingFriendReq(fromNum, fromName) {
     const dname = fromName || getDisplayName(fromNum);
 
     const anchorId = `${uiId}-anchor`;
-    if (typeof ChatRoomSendLocal !== 'function') return;
     ChatRoomSendLocal(`<span id="${anchorId}"></span>`);
     const anchor = document.getElementById(anchorId);
     const el = anchor?.closest('.ChatMessage') || anchor?.parentElement;
@@ -244,7 +235,7 @@ function handleIncomingFriendReq(fromNum, fromName) {
     };
     row.appendChild(mkCardBtn(T('btnAgree'), '#123a20', '#40a860', '#90f0b0', () => {
         doAddFriend(fromNum);
-        if (typeof ChatRoomSendLocal === 'function') ChatRoomSendLocal(T('friendReqAdded', dname), 5000);
+        ChatRoomSendLocal(T('friendReqAdded', dname), 5000);
         el.remove();
     }));
     row.appendChild(mkCardBtn(T('btnCancel'), 'transparent', '#555', '#bbb', () => el.remove()));
@@ -269,7 +260,7 @@ function _roomTypeLabel(room) {
 }
 
 function shareRoomToChat(room) {
-    if (typeof ChatRoomData === 'undefined' || !ChatRoomData) return;
+    if (!ChatRoomData) return;
     if (!room || !room.Name) return;
     const sharer = (Player && (Player.Nickname || Player.Name)) || String(Player?.MemberNumber);
     const priv = _roomIsPrivate(room) ? `(${T('roomPrivateLabel')})` : '';
@@ -290,7 +281,7 @@ function shareRoomToChat(room) {
                     Count: mc, Limit: ml, Desc: desc, Priv: _roomIsPrivate(room) ? 1 : 0, Type: typeLbl || '' },
             ],
         });
-        if (typeof ChatRoomSendLocal === 'function') ChatRoomSendLocal(T('roomShareLocalDone', room.Name), 5000);
+        ChatRoomSendLocal(T('roomShareLocalDone', room.Name), 5000);
     } catch (e) { warnLimited('shareRoomToChat', e); }
 }
 

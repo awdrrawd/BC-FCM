@@ -58,13 +58,12 @@ async function openProfile(memberNumber) {
     const target = memberNumberOf(memberNumber);
     if (!target) return false;
     const live = roomCharacter(target);
-    if (live && typeof globalThis.InformationSheetLoadCharacter === 'function') {
+    if (live) {
         globalThis.InformationSheetLoadCharacter(live);
         return true;
     }
     const profile = await PDB.get(target);
-    if (!profile?.characterBundle || typeof globalThis.CharacterLoadOnline !== 'function'
-        || typeof globalThis.InformationSheetLoadCharacter !== 'function') return false;
+    if (!profile?.characterBundle) return false;
     try {
         const character = globalThis.CharacterLoadOnline(JSON.parse(profile.characterBundle), target);
         if (!character) return false;

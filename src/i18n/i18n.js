@@ -65,7 +65,7 @@ function fcmLang() {
     try {
         const sel = (cfg && cfg.lang) || 'auto';
         if (sel && sel !== 'auto') return String(sel).toUpperCase();
-        const raw = (typeof TranslationLanguage !== 'undefined' ? TranslationLanguage : '') || 'EN';
+        const raw = TranslationLanguage || 'EN';
         return normLang(raw) || 'EN';
     } catch (error) { warnLimited('language detection failed', error); return 'EN'; }
 }
