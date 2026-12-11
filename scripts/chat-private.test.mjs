@@ -24,6 +24,10 @@ function receiverContext(mergeWhispers = () => true) {
         getOutgoing: () => null });
     return { records, native, handler };
 }
+// BC's own message builder (R134+): stand-in that keeps the fields FCM relies on.
+globalThis.ChatRoomGenerateChatRoomChatMessage = (type, content, replyId) => ({
+    Type: type, Content: content, Dictionary: replyId ? [{ Tag: 'ReplyId', ReplyId: replyId }] : [],
+});
 function senderContext(overrides = {}) {
     const server = [], beeps = [], records = [];
     const sender = createChatSender({ offlineQueue: { add: () => null }, canSendWhisper: () => true,

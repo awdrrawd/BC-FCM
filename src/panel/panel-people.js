@@ -96,7 +96,7 @@ async function renderPeople(container, _myToken) {
                 Array.from(uActions.children).forEach(b => allBtns.appendChild(b));
                 Array.from(uManage.children).forEach(b => allBtns.appendChild(b));
                 // 如果在房間裡，把房管按鈕直接加到同一個 fcm-btns div
-                if (typeof ChatRoomData !== 'undefined' && ChatRoomData) {
+                if (ChatRoomData) {
                     const sep = document.createElement('span');
                     sep.style.cssText = 'display:inline-block;width:1px;height:14px;background:#3a2870;margin:0 6px;vertical-align:middle;';
                     allBtns.appendChild(sep);
@@ -142,7 +142,7 @@ async function renderPeople(container, _myToken) {
             //  否則沒指定寬度的欄位會平分剩餘空間、把管理/房管擠到按鈕溢出相撞。
             ['', 'width:42px'], [T('colName'), 'width:150px', 'fcm-th-left'], [T('colId'), 'width:64px'],
             [T('colRel'), 'width:76px'], [T('colOps'), 'width:92px'], [T('colManage'), 'width:205px'],
-            ...((!!(typeof ChatRoomData !== 'undefined' && ChatRoomData)) ? [[T('colMgmt'), 'width:158px']] : []),
+            ...((!!(ChatRoomData)) ? [[T('colMgmt'), 'width:158px']] : []),
             [T('colSeen'), 'width:80px'], [T('colShare'), 'width:62px'],
         ].forEach(([text, style, cls]) => {
             const th = document.createElement('th'); th.textContent = text;
@@ -177,7 +177,7 @@ async function renderPeople(container, _myToken) {
             const opsTd = document.createElement('td'); opsTd.appendChild(pActions); tr.appendChild(opsTd);
             const mngTd = document.createElement('td'); mngTd.appendChild(pManage); tr.appendChild(mngTd);
             // ── Room admin column ─────────────────────────────────────────
-            const _inARoom_p = !!(typeof ChatRoomData !== 'undefined' && ChatRoomData);
+            const _inARoom_p = !!(ChatRoomData);
             if (_inARoom_p) {
                 const _isAdmin_p = amAdmin();
                 const mgmtTd_p = document.createElement('td');
@@ -189,7 +189,7 @@ async function renderPeople(container, _myToken) {
             const shareTd = document.createElement('td'); shareTd.style.textAlign = 'center';
             if (hasBundle) {
                 const shareBtn = mkBtn(T('btnShare'), 'fcm-btn-purple', () => wpsShareProfile(mn));
-                if (!inRoomFn(parseInt(Player?.MemberNumber)) && !(typeof ChatRoomData !== 'undefined' && ChatRoomData)) {
+                if (!inRoomFn(parseInt(Player?.MemberNumber)) && !(ChatRoomData)) {
                     shareBtn.disabled = true;
                     shareBtn.title = T('shareNeedRoom');
                 }

@@ -86,26 +86,15 @@ function loadCfg() {
     // A valid saved layout remains the user's choice on either device.
     cfg.chatLayout = ['split', 'stacked'].includes(savedLayout) ? savedLayout
         : isMobile() ? 'stacked' : 'split';
-    // Settings belong to the BC account. The former localStorage mirror was
-    // shared by every account in the same browser and is intentionally not
-    // migrated because its owner cannot be identified safely.
-    if (Player?.MemberNumber) { try { localStorage.removeItem('LikoFCM'); } catch (error) { warnLimited('legacy settings cleanup failed', error); } }
-    // Migrate the former built-in purple defaults; intentional custom colors are untouched.
-    if (cfg.panelColor === '#1e1635' && cfg.fontColor === '#f0e4ff' && cfg.accentColor === '#a078e8') {
-        Object.assign(cfg, THEME_DEFAULTS, { themePreset: 'violet' });
-    }
     if (!['round', 'square'].includes(cfg.avatarShape)) cfg.avatarShape = 'square';
     if (!['round', 'square'].includes(cfg.chatAvatarShape)) cfg.chatAvatarShape = 'square';
     cfg.chatFontSize = Math.max(10, Math.min(24, Number(cfg.chatFontSize) || 13));
     if (!['system', 'heiti', 'ming', 'kai', 'mono', 'jhenghei', 'yahei', 'pmingliu', 'mingliu', 'dfkai', 'notoSansTC', 'notoSerifTC', 'sourceHanSans', 'sourceHanSerif'].includes(cfg.chatFontFamily)) cfg.chatFontFamily = 'system';
     const placements = ['off', 'top-left', 'middle-left', 'bottom-left', 'top-right', 'middle-right', 'bottom-right'];
-    // Boolean settings from older versions map to the former bottom-right default.
-    if (!placements.includes(cfg.balloonPlacement) || (cfg.balloonPlacement === 'off' && cfg.persistentBalloon)) cfg.balloonPlacement = cfg.persistentBalloon ? 'bottom-right' : 'off';
-    if (!placements.includes(cfg.userBalloonPlacement) || (cfg.userBalloonPlacement === 'off' && cfg.individualBalloons)) cfg.userBalloonPlacement = cfg.individualBalloons ? 'bottom-right' : 'off';
+    if (!placements.includes(cfg.balloonPlacement)) cfg.balloonPlacement = 'off';
+    if (!placements.includes(cfg.userBalloonPlacement)) cfg.userBalloonPlacement = 'off';
     cfg.persistentBalloon = cfg.balloonPlacement !== 'off';
     cfg.individualBalloons = cfg.userBalloonPlacement !== 'off';
-    // BrushHair4 音效已移除；曾選用它的使用者改回預設提示音，避免播放失敗的靜音狀態。
-    if (cfg.notificationSound === 'Audio/BrushHair4.mp3') cfg.notificationSound = 'Audio/BeepAlarm.mp3';
 }
 function saveCfg() {
     try {

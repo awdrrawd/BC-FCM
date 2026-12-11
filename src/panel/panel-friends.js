@@ -99,7 +99,7 @@ async function renderFriends(container, _myToken) {
     if (_myToken !== getRenderToken()) return;
     friends.forEach(f => { f.name = getDisplayName(f.mn); });
 
-    const inARoom = !!(typeof ChatRoomData !== 'undefined' && ChatRoomData), isAdmin = inARoom && amAdmin();
+    const inARoom = !!(ChatRoomData), isAdmin = inARoom && amAdmin();
 
     const wrapper = document.createElement('div'); wrapper.className = 'fcm-scroll-wrap';
     const scroll = document.createElement('div'); scroll.className = 'fcm-scroll';
@@ -163,7 +163,7 @@ async function renderFriends(container, _myToken) {
         }
         if (ri && ri.name) {
             let mc = null, ml = null;
-            if (ri.isCurrent && typeof ChatRoomCharacter !== 'undefined') { mc = ChatRoomCharacter.length; ml = ChatRoomData?.MemberLimit ?? null; }
+            if (ri.isCurrent) { mc = ChatRoomCharacter.length; ml = ChatRoomData?.MemberLimit ?? null; }
             else if (ri.memberCount !== null && ri.memberCount !== undefined) { mc = ri.memberCount; ml = ri.memberLimit ?? null; }
             else { const cd = getCachedRoomInfo(ri.name); if (cd) { mc = cd.MemberCount; ml = cd.MemberLimit; } }
             rt.appendChild(_buildRoomLink(ri, mc, ml));

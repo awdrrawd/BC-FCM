@@ -7,9 +7,9 @@ import globals from 'globals';
 const bcGlobals = [
   'Player', 'ChatRoomCharacter', 'ChatRoomData', 'ChatRoomCharacterViewOffset',
   'TranslationLanguage', 'CharacterNickname', 'CharacterLoadOnline', 'CharacterRefresh',
-  'InformationSheetLoadCharacter', 'InformationSheetRun', 'InformationSheetClick',
-  'InformationSheetSelection', 'InformationSheetExit', 'InformationSheetSecondScreen',
-  'DrawEmptyRect', 'DrawTextFit', 'DrawingGetTextSize', 'CommonGetFont',
+  'InformationSheetLoadCharacter', 'InformationSheetMenuButton', 'InformationSheetRun',
+  'InformationSheetSelection', 'InformationSheetExit',
+  'DrawEmptyRect', 'CharacterDelete', 'ServerPlayerIsInChatRoom',
   'ServerSend', 'ServerAccountUpdate', 'ServerRoomSearch',
   'ChatRoomSendLocal', 'ChatRoomListManipulation', 'ChatRoomGetSettings', 'ChatRoomLeave',
   'ChatRoomTargetMemberNumber', 'ChatRoomMessage', 'CommandCombine', 'CommonSetScreen',
@@ -18,7 +18,7 @@ const bcGlobals = [
   'Character', 'bcModSdk',
   'fbcSettings', 'BCE_VERSION', 'FBC_VERSION', 'MainHallRun', 'MainHallClick',
   'DrawProcess', 'ChatRoomClick', 'DrawCharacter', 'ServerAccountQueryResult',
-  'ServerChatMessageMaxLength', 'ServerSendRateLimitQueue', 'DrawText',
+  'ServerChatMessageMaxLength', 'ServerSendRateLimitQueue',
   'ChatRoomSync', 'ChatRoomSyncMemberJoin', 'ChatRoomSyncRoomProperties',
   'ChatRoomSyncMemberLeave', 'AccountBeep',
 ];

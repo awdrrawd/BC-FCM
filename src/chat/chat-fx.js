@@ -54,78 +54,46 @@ async function _buildWavImage(mn) {
 // BC canvas is 2000×1000 in logical units; the <canvas> element is scaled by CSS.
 // We place the box just to the left of the InputChat area, bottom of screen.
 // Logical position: x = 1000 - BOX_W - margin, y = 1000 - BOX_H - margin
-let _mainCanvasEl = null;   // resolved once; the DOM lookup used to run every frame
 function _drawWavOnCanvas() {
     if (!cfg.whisperAvatar || !_wavImageCache) return;
     try {
-        // Get BC's main canvas element
-        const cvEl = _mainCanvasEl ||= (document.getElementById('MainCanvas') || document.querySelector('canvas'));
-        if (!cvEl) return;
-        const ctx = cvEl.getContext('2d');
-        if (!ctx) return;
-
-        // BC logical → pixel scale
-        const scaleX = cvEl.width  / 2000;
-        const scaleY = cvEl.height / 1000;
-
-        const BOX  = 80;  // logical units
+        // MainCanvas 的座標系就是 BC 的 2000×1000 邏輯座標，不需要自行換算像素比例。
+        const ctx = MainCanvas;
+        const BOX  = 80;
         const MRGN = 10;
-        // Place bottom-left of viewport (to the left of InputChat which is roughly x=1000..2000 bottom area)
-        const lx = 1000 - BOX - MRGN;
-        const ly = 1000 - BOX - MRGN;
-        const px = lx * scaleX;
-        const py = ly * scaleY;
-        const pw = BOX * scaleX;
-        const ph = BOX * scaleY;
+        const x = 1000 - BOX - MRGN;
+        const y = 1000 - BOX - MRGN;
 
         ctx.save();
-
-        // Background
         ctx.fillStyle = 'rgba(20,10,40,0.88)';
-        const r = 8 * Math.min(scaleX, scaleY);
-        _roundRect(ctx, px - 4*scaleX, py - 20*scaleY, pw + 8*scaleX, ph + 24*scaleY, r);
+        _roundRect(ctx, x - 4, y - 20, BOX + 8, BOX + 24, 8);
         ctx.fill();
-
-        // Border
         ctx.strokeStyle = '#7060c0';
         ctx.lineWidth = 1.5;
-        _roundRect(ctx, px - 4*scaleX, py - 20*scaleY, pw + 8*scaleX, ph + 24*scaleY, r);
+        _roundRect(ctx, x - 4, y - 20, BOX + 8, BOX + 24, 8);
         ctx.stroke();
 
-        // Whether the whisper target has left the room (covers all three
-        // detection paths: clicked name, /w, /whisper, /beep — they all
-        // resolve to the same _wavLastMN, so a single inRoomFn check here
-        // is enough to cover every case).
+        // 密語目標離開房間時（點名字、/w、/whisper、/beep 都會解析成同一個 _wavLastMN）灰階顯示
         const offline = !inRoomFn(_wavLastMN);
-
-        // Avatar image — grayscale it out when the target isn't in the room
         if (offline) ctx.filter = 'grayscale(100%) brightness(0.55)';
-        ctx.drawImage(_wavImageCache, px, py, pw, ph);
+        ctx.drawImage(_wavImageCache, x, y, BOX, BOX);
         if (offline) ctx.filter = 'none';
-
         if (offline) {
-            // Dim overlay + "No signal" label on top of the avatar
             ctx.fillStyle = 'rgba(0,0,0,0.45)';
-            ctx.fillRect(px, py, pw, ph);
-            const nsFontSize = Math.max(9, Math.round(9 * Math.min(scaleX, scaleY) * 2));
+            ctx.fillRect(x, y, BOX, BOX);
             ctx.fillStyle = '#c0c0c0';
-            ctx.font = `bold ${nsFontSize}px sans-serif`;
+            ctx.font = 'bold 18px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(T('whisperNoSignal'), px + pw / 2, py + ph / 2);
+            ctx.fillText(T('whisperNoSignal'), x + BOX / 2, y + BOX / 2);
         }
 
-        // Name label
         const name = getDisplayName(_wavLastMN);
-        const fontSize = Math.max(10, Math.round(11 * Math.min(scaleX, scaleY) * 2));
         ctx.fillStyle = offline ? '#888888' : '#d0a8f0';
-        ctx.font = `bold ${fontSize}px sans-serif`;
+        ctx.font = 'bold 22px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        const labelX = px + pw / 2;
-        const labelY = py - 11 * scaleY;
-        ctx.fillText(name.length > 10 ? name.slice(0, 9) + '…' : name, labelX, labelY);
-
+        ctx.fillText(name.length > 10 ? name.slice(0, 9) + '…' : name, x + BOX / 2, y - 11);
         ctx.restore();
     } catch (error) { warnLimited('whisper avatar drawing failed', error); }
 }
@@ -158,7 +126,7 @@ function _updateWhisperAvatar() {
 }
 function _isWhisperMode() {
     try {
-        if (typeof ChatRoomTargetMemberNumber !== 'undefined' && ChatRoomTargetMemberNumber > 0) return true;
+        if (ChatRoomTargetMemberNumber > 0) return true;
         const el = document.getElementById('InputChat');
         if (el && /^\/(w|whisper|beep)\s/i.test(el.value)) return true;
     } catch (error) { warnLimited('whisper target detection failed', error); }
@@ -197,7 +165,7 @@ function _applyWhisperStyle() {
         const el = document.getElementById('InputChat'); if (!el) return;
         const val = el.value || '';
         const isCmd = /^\/(w|whisper|beep)\s/i.test(val);
-        const isTgt = typeof ChatRoomTargetMemberNumber !== 'undefined' && ChatRoomTargetMemberNumber > 0;
+        const isTgt = ChatRoomTargetMemberNumber > 0;
         const wc = cfg.whisperColor || '#b070e8';
         if (cfg.whisperIndicator && (isCmd || isTgt)) {
             el.style.setProperty('box-shadow', `0 0 0 3px ${wc}cc, 0 0 14px ${wc}88`, 'important');
@@ -208,4 +176,9 @@ function _applyWhisperStyle() {
         }
     } catch (error) { warnLimited('whisper input styling failed', error); }
 }
-export { _removeWhisperAvatar, _updateWhisperAvatar, _drawWavOnCanvas, _applyWhisperStyle, _installOocProtect, _uninstallOocProtect };
+// 密語目標與輸入框樣式只在狀態改變時更新：輸入內容變動、BC 切換目標（ChatRoomSetTarget）。
+function refreshWhisperUi() { _applyWhisperStyle(); _updateWhisperAvatar(); }
+function installWhisperUiEvents() {
+    document.addEventListener('input', event => { if (event.target?.id === 'InputChat') refreshWhisperUi(); });
+}
+export { refreshWhisperUi, installWhisperUiEvents, _removeWhisperAvatar, _updateWhisperAvatar, _drawWavOnCanvas, _applyWhisperStyle, _installOocProtect, _uninstallOocProtect };

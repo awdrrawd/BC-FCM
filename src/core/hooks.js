@@ -5,23 +5,17 @@ import { T } from '../i18n/i18n.js';
 import { setOnlineFriends } from '../data/data.js';
 import { PDB, syncRoomAvatar } from '../data/profile-db.js';
 import { notifyPanelChange, panelOpen, panelMini, buildPanel, togglePanel, closePanel, openPanel, openPeopleSearch } from '../panel/panel.js';
-import { _applyWhisperStyle, _updateWhisperAvatar, _drawWavOnCanvas } from '../chat/chat-fx.js';
-import { isProfileShareMessage, wpsHandleMessage, observeWpsOpenTokens } from '../chat/wps-share.js';
+import { refreshWhisperUi, installWhisperUiEvents, _drawWavOnCanvas } from '../chat/chat-fx.js';
+import { isProfileShareMessage, wpsHandleMessage, installWpsOpenHandler } from '../chat/wps-share.js';
 import { handleIncomingFriendReq, handleIncomingRoomShare, FRIENDREQ_MSG, ROOMSHARE_TAG } from '../chat/actions.js';
 import { handleIncomingBeep, handleIncomingBeepDisplay, handleIncomingPrivateChat, handleIncomingChatMessageId, handleIncomingChatTag, handleIncomingFriendRequestNotice, handleIncomingWhisper, handleIncomingWhisperDisplay, handleOutgoingServerSend, handleOnlineFriendsUpdate } from '../communication/chat.js';
 import { shouldBypassBcxReceiveRules } from '../communication/bcx-compat.js';
 import { warnLimited } from './logger.js';
-import { drawLastSeen, externalSeenDrawn } from '../data/profile-seen.js';
+import { externalSeenDrawn } from '../data/profile-seen.js';
 import { decorateInfoSheetRelations } from './info-sheet-relations.js';
 
-// Profile 關係人快速搜尋：透過 hook DrawTextFit 擷取 BC 實際繪製的「關係列」
-//  （主人 CollaredBy/TrialBy、戀人 Dating/Engaged/MarriedWith，皆結尾帶「(MemberNumber)」），
-//  按鈕框剛好貼合文字寬度（不受欄位固定寬影響）。
-//  _relCollect：InformationSheetRun 繪製期間暫存本幀擷取結果；_relRegions：供點擊命中測試。
-let _relCollect = null;
+// Profile 關係人快速搜尋：BC 資訊頁是 DOM 畫面，InformationSheetLoad 完成後直接在關係列上附加搜尋入口。
 let _introShown = false;   // 初始化提示只顯示一次
-let _relRegions = [];
-let _afcRegions = [];   // AFC 拓展戀人面板的可點區塊（透過 window.Liko.AFC 公開 API）
 let _hooksRegistered = false;
 
 const INFO_SEARCH_STYLE_ID = 'fcm-info-search-style';
@@ -93,37 +87,6 @@ function _afcPanelOpen() {
     try { const A = window.Liko && window.Liko.AFC; return !!(A && typeof A.isProfilePanelOpen === 'function' && A.isProfilePanelOpen()); } catch (error) { warnLimited('AFC panel state probe failed', error); return false; }
 }
 
-// 量測文字依欄寬縮字級後的實際寬度與字級（給 AFC 面板底線用）
-function _fittedTextWidth(text, maxW) {
-    let w = 0, size = 36;
-    try {
-        if (typeof DrawingGetTextSize === 'function' && typeof CommonGetFont === 'function' && typeof MainCanvas !== 'undefined' && MainCanvas) {
-            const res = DrawingGetTextSize(text, maxW);
-            size = parseInt(res[1]) || 36;
-            const prev = MainCanvas.font;
-            try {
-                MainCanvas.font = CommonGetFont(String(res[1]));
-                w = MainCanvas.measureText(res[0]).width;
-            } finally { MainCanvas.font = prev; }
-        }
-    } catch (error) { /* measurement is optional; falls back to an estimate */ warnLimited('relation text measurement failed', error); }
-    if (!w && typeof MainCanvas !== 'undefined' && MainCanvas) { try { w = MainCanvas.measureText(text).width; } catch { /* fallback estimate follows */ } }
-    if (!w) w = Math.min(maxW || 500, String(text).length * 18);
-    return { w, size };
-}
-
-// 由 DrawTextFit 的參數量測實際繪製後的文字寬度（BC 會依欄寬縮字級）
-function _measureRelRegion(text, X, Y, Width) {
-    const m = typeof text === 'string' && text.match(/\((\d{2,})\)\s*$/);
-    if (!m) return null;
-    const mn = parseInt(m[1]);
-    if (!mn) return null;
-    const { w } = _fittedTextWidth(text, Width || 600);
-    const align = (typeof MainCanvas !== 'undefined' && MainCanvas && MainCanvas.textAlign) || 'left';
-    const left = align === 'center' ? X - w / 2 : align === 'right' ? X - w : X;
-    return { mn, x: left - 5, y: Y - 24, w: w + 10, h: 48 };  // textBaseline=middle → 以 Y 為垂直中心
-}
-
 function registerHooks() {
     if (_hooksRegistered) return;
     _hooksRegistered = true;
@@ -173,10 +136,11 @@ function registerHooks() {
         if (data?.Query === 'OnlineFriends') notifyPanelChange('presence');
         return r;
     });
-    // BC changes language here; older shared engines may still poll.
+    // BC 只在這裡切換語言：切換後通知共用 i18n 引擎重新偵測並推送給監聽者。
     modApi.hookFunction('TranslationSwitchLanguage', 0, (args, next) => {
         const result = next(args);
-        window.Liko?.__Sys_i18n__?.refreshLanguage?.();   // optional: an older engine that won the load race still polls
+        // 通知失敗不可影響 BC 本身的語言切換。
+        try { window.Liko.__Sys_i18n__.refreshLanguage(); } catch (error) { warnLimited('i18n language refresh failed', error); }
         return result;
     });
 
@@ -188,20 +152,19 @@ function registerHooks() {
             memberNumber: raw.MemberNumber, bundle: PDB.capture(raw),
         }));
         const r = await next(args);
-        if (typeof ChatRoomData === 'undefined' || !ChatRoomData) return r;   // sync was rejected by BC
+        if (!ChatRoomData) return r;   // sync was rejected by BC
         // 初始化提示：ChatRoomSendLocal 只在房內生效，故延到首次進房時顯示一次
         notifyPanelChange('room'); notifyPanelChange('presence');
         if (!_introShown) {
             _introShown = true;
-            if (typeof ChatRoomSendLocal === 'function') ChatRoomSendLocal(T('initHint', MOD_VER), 0);
+            ChatRoomSendLocal(T('initHint', MOD_VER), 0);
         }
-        setTimeout(() => profiles.forEach(profile => {
-            const C = ChatRoomCharacter && ChatRoomCharacter.find(c => c.MemberNumber === profile.memberNumber);
-            if (C) {
-                if (cfg.saveMode !== 'off') void PDB.save(C, profile.bundle);
-                if (cfg.avatars) syncRoomAvatar(C);
-            }
-        }), 800);
+        for (const profile of profiles) {
+            const C = ChatRoomCharacter.find(c => c.MemberNumber === profile.memberNumber);
+            if (!C) continue;
+            if (cfg.saveMode !== 'off') void PDB.save(C, profile.bundle);
+            if (cfg.avatars) void syncRoomAvatar(C);
+        }
         return r;
     });
     modApi.hookFunction('ChatRoomSyncMemberJoin', 0, (args, next) => {
@@ -209,14 +172,10 @@ function registerHooks() {
         const bundle = PDB.capture(args[0]?.Character);
         const r = next(args);
         notifyPanelChange('room'); notifyPanelChange('presence');
-        if (memberNumber) {
-            setTimeout(() => {
-                const C = ChatRoomCharacter && ChatRoomCharacter.find(c => c.MemberNumber === memberNumber);
-                if (C) {
-                    if (cfg.saveMode !== 'off') void PDB.save(C, bundle);
-                    if (cfg.avatars) syncRoomAvatar(C);
-                }
-            }, 800);
+        const C = memberNumber && ChatRoomCharacter.find(c => c.MemberNumber === memberNumber);
+        if (C) {
+            if (cfg.saveMode !== 'off') void PDB.save(C, bundle);
+            if (cfg.avatars) void syncRoomAvatar(C);
         }
         return r;
     });
@@ -238,27 +197,19 @@ function registerHooks() {
     modApi.hookFunction('ChatRoomSyncSingle', 0, (args, next) => {
         const result = next(args); notifyPanelChange('room'); return result;
     });
-    let _whisperDrawCount = 0;
-
     modApi.hookFunction('DrawProcess', 10, (args, next) => {
         next(args);
-        if (typeof CurrentScreen !== 'undefined' && CurrentScreen === 'ChatRoom' && (typeof CurrentCharacter === 'undefined' || CurrentCharacter === null)) {
+        if (CurrentScreen === 'ChatRoom' && CurrentCharacter === null) {
             if (cfg.btnShowChatRoom) {
                 const btnColor = (panelOpen || panelMini) ? 'Pink' : 'Gray';
                 MainCanvas.globalAlpha = 0.75;
                 DrawButton(BTN_X, BTN_Y, BTN_W, BTN_H, '', btnColor, '', 'Friends & Room Manager');
-                if (fcmIconImage && typeof DrawImageResize === 'function') { const pad = 4; DrawImageResize(fcmIconImage, BTN_X + pad, BTN_Y + pad, BTN_W - pad * 2, BTN_H - pad * 2); }
+                if (fcmIconImage) { const pad = 4; DrawImageResize(fcmIconImage, BTN_X + pad, BTN_Y + pad, BTN_W - pad * 2, BTN_H - pad * 2); }
                 MainCanvas.globalAlpha = 1.0;
             }
         }
-        if (++_whisperDrawCount % 15 === 0) {
-            _applyWhisperStyle();
-            _updateWhisperAvatar();
-        }
-        // Draw whisper avatar on canvas every frame (after next() so it renders on top)
-        const _inChatMain = (typeof CurrentScreen !== 'undefined' && CurrentScreen === 'ChatRoom')
-        && (typeof CurrentCharacter === 'undefined' || CurrentCharacter === null);
-        if (_inChatMain) _drawWavOnCanvas();
+        // 密語頭像要每幀重畫（在 next() 之後才會蓋在最上層）
+        if (CurrentScreen === 'ChatRoom' && CurrentCharacter === null) _drawWavOnCanvas();
     });
 
     modApi.hookFunction('ChatRoomClick', 10, (args, next) => {
@@ -272,17 +223,15 @@ function registerHooks() {
     modApi.hookFunction('MainHallRun', 10, (args, next) => {
         next(args);
         if (!cfg.btnShowMainHall) return;
-        if (typeof DrawButton === 'function') {
-            const btnColor = (panelOpen || panelMini) ? 'Pink' : 'White';
-            DrawButton(HALL_BTN_X, HALL_BTN_Y, HALL_BTN_W, HALL_BTN_H, '', btnColor, '', 'FCM');
-            if (fcmIconImage && typeof DrawImageResize === 'function') {
-                const pad = 8;
-                DrawImageResize(fcmIconImage, HALL_BTN_X + pad, HALL_BTN_Y + pad, HALL_BTN_W - pad * 2, HALL_BTN_H - pad * 2);
-            }
+        const btnColor = (panelOpen || panelMini) ? 'Pink' : 'White';
+        DrawButton(HALL_BTN_X, HALL_BTN_Y, HALL_BTN_W, HALL_BTN_H, '', btnColor, '', 'FCM');
+        if (fcmIconImage) {
+            const pad = 8;
+            DrawImageResize(fcmIconImage, HALL_BTN_X + pad, HALL_BTN_Y + pad, HALL_BTN_W - pad * 2, HALL_BTN_H - pad * 2);
         }
     });
     modApi.hookFunction('MainHallClick', 10, (args, next) => {
-        if (cfg.btnShowMainHall && typeof MouseIn === 'function' && MouseIn(HALL_BTN_X, HALL_BTN_Y, HALL_BTN_W, HALL_BTN_H)) {
+        if (cfg.btnShowMainHall && MouseIn(HALL_BTN_X, HALL_BTN_Y, HALL_BTN_W, HALL_BTN_H)) {
             buildPanel(); togglePanel(); return;
         }
         return next(args);
@@ -317,151 +266,59 @@ function registerHooks() {
         return result;
     });
 
-    observeWpsOpenTokens();
-    // Profile 右上角「最後見面」：WCE / LCE 沒在畫時由 FCM 補上
-    const domProfile = typeof globalThis.InformationSheetMenuButton === 'function';
-    if (domProfile) {
-        modApi.hookFunction('InformationSheetLoad', 0, async (args, next) => {
-            const result = await next(args);
-            const sheet = document.getElementById('information-sheet-screen');
-            const character = InformationSheetSelection;
-            if (!sheet || !character) return result;
-            if (cfg.btnShowProfile && character.IsPlayer()) {
-                const menu = sheet.querySelector('#information-sheet-screen-menu');
-                const icon = `data:image/svg+xml,${encodeURIComponent(FCM_ICON_SVG)}`;
-                menu?.append(globalThis.InformationSheetMenuButton('fcm-profile-open', openPanel, icon, 'FCM'));
-            }
-            if (character.BCESeen && !externalSeenDrawn()) {
-                const seen = document.createElement('p');
-                seen.textContent = `${T('profileLastSeen')} ${new Date(character.BCESeen).toLocaleString()}`;
-                sheet.querySelector('.information-sheet-identity-slot')?.append(seen);
-            }
-            if (cfg.profileRelations) {
-                _ensureInfoSearchStyle();
-                // 主人／戀人列：整條「持續時間 (information-sheet-since)」可點，行尾附放大鏡圖示；
-                // 沒有該行（無起算時間）時退回名稱行尾的按鈕
-                decorateInfoSheetRelations(sheet, { attachSince: _attachSinceSearch, makeButton: _makeInfoSearchButton });
-            }
-            return result;
-        });
-    }
-    modApi.hookFunction('InformationSheetRun', 9, (args, next) => {
-        if (!domProfile) drawLastSeen();
-        return next(args);
+    installWpsOpenHandler();
+    installWhisperUiEvents();
+    modApi.hookFunction('ChatRoomSetTarget', 0, (args, next) => {
+        const result = next(args);
+        refreshWhisperUi();
+        return result;
+    });
+    // BC 的資訊頁是 DOM 畫面：載入完成後補上 FCM 按鈕、「最後見面」與關係人搜尋入口。
+    modApi.hookFunction('InformationSheetLoad', 0, async (args, next) => {
+        const result = await next(args);
+        const sheet = document.getElementById('information-sheet-screen');
+        const character = InformationSheetSelection;
+        if (!sheet || !character) return result;
+        if (cfg.btnShowProfile && character.IsPlayer()) {
+            const menu = sheet.querySelector('#information-sheet-screen-menu');
+            const icon = `data:image/svg+xml,${encodeURIComponent(FCM_ICON_SVG)}`;
+            menu?.append(InformationSheetMenuButton('fcm-profile-open', openPanel, icon, 'FCM'));
+        }
+        if (character.BCESeen && !externalSeenDrawn()) {
+            const seen = document.createElement('p');
+            seen.textContent = `${T('profileLastSeen')} ${new Date(character.BCESeen).toLocaleString()}`;
+            sheet.querySelector('.information-sheet-identity-slot')?.append(seen);
+        }
+        if (cfg.profileRelations) {
+            _ensureInfoSearchStyle();
+            // 主人／戀人列：整條「持續時間 (information-sheet-since)」可點，行尾附放大鏡圖示；
+            // 沒有該行（無起算時間）時退回名稱行尾的按鈕
+            decorateInfoSheetRelations(sheet, { attachSince: _attachSinceSearch, makeButton: _makeInfoSearchButton });
+        }
+        return result;
     });
     modApi.hookFunction('DrawCharacter', 5, (args, next) => {
         try {
             const C = args[0];
-            if (cfg.ghostHide && C && typeof Player !== 'undefined' && Player && C.MemberNumber !== Player.MemberNumber) {
+            if (cfg.ghostHide && C && C.MemberNumber !== Player.MemberNumber) {
                 const gl = Player.GhostList;
                 if (Array.isArray(gl) && gl.includes(C.MemberNumber)) return;
             }
         } catch (error) { warnLimited('ghost drawing suppression failed', error); }
         return next(args);
     });
-    // 擷取關係列座標：僅在 InformationSheet 繪製期間（_relCollect 非 null）作用
-    modApi.hookFunction('DrawTextFit', 0, (args, next) => {
-        const ret = next(args);
-        if (_relCollect && cfg.profileRelations) {
-            try { const reg = _measureRelRegion(args[0], args[1], args[2], args[3]); if (reg) _relCollect.push(reg); } catch (error) { warnLimited('profile relation region capture failed', error); }
-        }
-        return ret;
-    });
-    // BC 原生關係列：priority 5（與 BC 按鈕同層）→ AFC 面板(7) 會畫在其上，展開時自然被蓋住
-    modApi.hookFunction('InformationSheetRun', 5, (args, next) => {
-        if (domProfile) return next(args);
-        const collecting = cfg.profileRelations && typeof CurrentScreen !== 'undefined' && CurrentScreen === 'InformationSheet'
-                && !(typeof InformationSheetSecondScreen !== 'undefined' && InformationSheetSecondScreen);
-        if (collecting) _relCollect = [];
-        const r = next(args);
-        // Profile 關係人快速搜尋：在 BC 已繪製的關係列文字上疊一個貼合文字的可點高亮框
-        if (collecting) {
-            let regions = _relCollect || [];
-            _relCollect = null;
-            // 只保留真正的關係人 MemberNumber（戀人＋主人），濾掉像「更多戀人 (10)」的計數
-            try {
-                const C = (typeof InformationSheetSelection !== 'undefined') ? InformationSheetSelection : null;
-                const valid = new Set();
-                if (C && typeof C.GetLovership === 'function') for (const l of (C.GetLovership() || [])) if (l && l.MemberNumber) valid.add(parseInt(l.MemberNumber));
-                try { if (C && typeof C.OwnerNumber === 'function') { const on = C.OwnerNumber(); if (on && on !== -1) valid.add(parseInt(on)); } } catch (error) { warnLimited('profile relation owner lookup failed', error); }
-                try { if (C && C.Ownership && C.Ownership.MemberNumber) valid.add(parseInt(C.Ownership.MemberNumber)); } catch (error) { warnLimited('profile relation ownership lookup failed', error); }
-                regions = C ? regions.filter(reg => valid.has(reg.mn)) : [];
-            } catch (error) { warnLimited('profile relation filtering failed', error); }
-            _relRegions = regions;
-        } else {
-            _relRegions = [];
-        }
-        const viewingSelf = (typeof InformationSheetSelection !== 'undefined') &&
-                  (InformationSheetSelection === Player.MemberNumber || InformationSheetSelection?.MemberNumber === Player.MemberNumber);
-        if (viewingSelf && cfg.btnShowProfile && typeof DrawButton === 'function') {
-            const btnColor = (panelOpen && !panelMini) ? '#3a1858' : 'White';
-            DrawButton(1715, 420, 90, 90, '', btnColor, '', 'FCM');
-            if (fcmIconImage && typeof DrawImageResize === 'function') {
-                DrawImageResize(fcmIconImage, 1725, 428, 74, 74);
-            }
-        }
-        return r;
-    });
-    modApi.hookFunction('InformationSheetClick', 5, (args, next) => {
-        if (domProfile) return next(args);
-        const viewingSelf = (typeof InformationSheetSelection !== 'undefined') &&
-                  (InformationSheetSelection === Player.MemberNumber || InformationSheetSelection?.MemberNumber === Player.MemberNumber);
-        if (viewingSelf && cfg.btnShowProfile && typeof MouseIn === 'function' && MouseIn(1715, 420, 90, 90)) { openPanel(); return; }
-        // Profile 關係人快速搜尋：點到某一關係列（主人／戀人）→ 開啟人員查詢並帶入該 ID
-        if (cfg.profileRelations) {
-            try {
-                for (const reg of _relRegions) {
-                    if (typeof MouseIn === 'function' && MouseIn(reg.x, reg.y, reg.w, reg.h)) { openPeopleSearch(reg.mn); return; }
-                }
-            } catch (error) { warnLimited('profile relation click handling failed', error); }
-        }
-        return next(args);
-    });
 
-    // AFC 面板（重新）產生後立即附加，避免等到下一幀才出現
-    if (domProfile && typeof document !== 'undefined') {
-        document.addEventListener('afc:profile-panel-rendered', ev => {
-            try { if (cfg.profileRelations) _decorateAfcPanel(ev.detail?.panel); }
-            catch (error) { warnLimited('AFC profile panel decoration failed', error); }
-        });
-    }
-
-    // ── AFC 拓展戀人面板支援（priority 8，遵守 AFC 優先序契約）──────────
-    //  AFC 於 priority 7 繪製「更多戀人」面板並填好 getProfileLoverRegions()；
-    //  我們掛 priority 8（外層）→ next() 後 AFC 已畫完，於面板之上優先吃點擊。
+    // AFC「更多戀人」面板（DOM）：AFC 重新產生面板後立即附加，避免等到下一幀才出現
+    document.addEventListener('afc:profile-panel-rendered', ev => {
+        try { if (cfg.profileRelations) _decorateAfcPanel(ev.detail?.panel); }
+        catch (error) { warnLimited('AFC profile panel decoration failed', error); }
+    });
+    // 面板在事件之外被開啟或重建時的補強（_decorateAfcPanel 以 dataset 旗標避免重複附加）
     modApi.hookFunction('InformationSheetRun', 8, (args, next) => {
         const r = next(args);
-        // DOM 版資訊頁：AFC 面板是 DOM 元素，直接在日期行後附加搜尋圖示（不需畫布區塊）
-        if (domProfile) {
-            try { if (cfg.profileRelations && _afcPanelOpen()) _decorateAfcPanel(document.getElementById('afc-profile-panel')); }
-            catch (error) { warnLimited('AFC profile panel decoration failed', error); }
-            return r;
-        }
-        _afcRegions = [];
-        try {
-            const AFC = window.Liko && window.Liko.AFC;
-            if (cfg.profileRelations && _afcPanelOpen() && AFC && typeof AFC.getProfileLoverRegions === 'function') {
-                for (const e of (AFC.getProfileLoverRegions() || [])) {
-                    if (!e || !e.memberNumber) continue;
-                    const nameStr = `♥ ${e.name} (${e.memberNumber})`;   // 對齊 AFC 的名稱行格式
-                    const fit = _fittedTextWidth(nameStr, e.w);
-                    const w = Math.max(0, Math.min(fit.w, e.w));
-                    _afcRegions.push({ mn: parseInt(e.memberNumber), x: e.x - 5, y: e.y, w: w + 10, h: 46 });
-                }
-            }
-        } catch (error) { warnLimited('AFC profile region capture failed', error); _afcRegions = []; }
+        try { if (cfg.profileRelations && _afcPanelOpen()) _decorateAfcPanel(document.getElementById('afc-profile-panel')); }
+        catch (error) { warnLimited('AFC profile panel decoration failed', error); }
         return r;
-    });
-    modApi.hookFunction('InformationSheetClick', 8, (args, next) => {
-        if (domProfile) return next(args);
-        if (cfg.profileRelations && _afcPanelOpen()) {
-            try {
-                for (const reg of _afcRegions) {
-                    if (typeof MouseIn === 'function' && MouseIn(reg.x, reg.y, reg.w, reg.h)) { openPeopleSearch(reg.mn); return; }
-                }
-            } catch (error) { warnLimited('AFC profile click handling failed', error); }
-        }
-        return next(args);
     });
 }
 

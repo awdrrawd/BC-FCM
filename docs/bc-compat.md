@@ -1,6 +1,6 @@
 # BC 函式掛鉤追蹤（check:bc）
 
-FCM 透過 ModSDK 掛鉤 22 個 BC 函式（`ChatRoomSync`、`ChatRoomMessage`、`InformationSheetRun` 等）。
+FCM 透過 ModSDK 掛鉤 21 個 BC 函式（`ChatRoomSync`、`ChatRoomMessage`、`InformationSheetRun` 等）。
 官方改了函式內容，掛鉤可能悄悄失效，因此用腳本比對。做法移植自 BC-AEE。
 
 - `scripts/check-bc-compat.mjs`：掃描 `src/` 的 `hookFunction`／`patchFunction`／`callOriginal` 呼叫，

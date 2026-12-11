@@ -2,8 +2,7 @@ function profileHtml({ Player, cfg, T, TH, esc, avatarHtml, editIcon }) {
     const mine = Player?.OnlineSharedSettings?.FCM || {};
     const signature = mine.signature || Player?.OnlineSharedSettings?.LCData?.MessageSetting?.Signature || '';
     const nickname = Player?.Nickname || '';
-    let canEditNickname = true;
-    try { canEditNickname = typeof globalThis.CharacterCanChangeNickname !== 'function' || globalThis.CharacterCanChangeNickname(Player); } catch { /* capability check unavailable: nickname stays editable */ }
+    const canEditNickname = globalThis.CharacterCanChangeNickname(Player);
     return `<div class="fcm-chat-profile">
         <div class="fcm-chat-profile-overview">
             <div class="fcm-chat-profile-avatar-column">${avatarHtml(Player?.MemberNumber || 0, 88, 'profile')}<button class="fcm-chat-profile-snapshot" data-profile-snapshot>${TH('chatProfileSnapshot')}</button></div>

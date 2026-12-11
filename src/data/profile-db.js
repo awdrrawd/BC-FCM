@@ -122,7 +122,7 @@ const PDB = {
         if (mode === 'avatar' || (mode === 'full' && typeof characterBundle !== 'string')) return;
         try {
             if (!await this.init()) return;
-            const nick = (typeof CharacterNickname === 'function' ? CharacterNickname(C) : '') || C.Nickname || C.Name || '';
+            const nick = CharacterNickname(C) || C.Nickname || C.Name || '';
             const now = Date.now();
             const prof = { memberNumber: C.MemberNumber, name: C.Name || '', lastNick: nick, seen: now };
             if (mode === 'full') prof.characterBundle = characterBundle;
@@ -318,19 +318,7 @@ const Snapshot = {
         return new Promise(res => {
             try {
                 const req = this.db.transaction('avatars', 'readonly').objectStore('avatars').get(mn);
-                req.onsuccess = async () => {
-                    let r = req.result || null;
-                    // v1 migration: turn the old data URL record into a Blob record.
-                    if (r?.avatarDataUrl && !r.blob) {
-                        try {
-                            const blob = await (await fetch(r.avatarDataUrl)).blob();
-                            r = { memberNumber: mn, blob, savedAt: r.savedAt || Date.now(), source: 'legacy', sourceUpdatedAt: 0, sourceUrl: '' };
-                            this.db.transaction('avatars', 'readwrite').objectStore('avatars').put(r);
-                        } catch (error) { warnLimited('legacy avatar migration failed', error); }
-                    }
-                    this._records[mn] = r;
-                    res(r);
-                };
+                req.onsuccess = () => { this._records[mn] = req.result || null; res(this._records[mn]); };
                 req.onerror = () => { this._records[mn] = null; res(null); };
             } catch (error) {
                 warnLimited('avatar cache read failed', error);
@@ -346,7 +334,7 @@ const Snapshot = {
         return this.getRecord(mn).then(r => {
             if (!r) { this._cache[mn] = null; return null; }
             if (r.blob instanceof Blob) this._cache[mn] = URL.createObjectURL(r.blob);
-            else this._cache[mn] = r.avatarDataUrl || null;
+            else this._cache[mn] = null;
             return this._cache[mn];
         });
     },
@@ -546,12 +534,11 @@ async function loadAvatarFromBundle(mn, profile) {
     let C = null;
     try {
         const data = JSON.parse(profile.characterBundle);
-        if (typeof CharacterLoadOnline !== 'function') return null;
         const existedBefore = Array.isArray(Character) && Character.some(character =>
             String(character?.CharacterID) === String(data.ID) || Number(character?.MemberNumber) === mn);
         C = CharacterLoadOnline(data, mn);
         if (!C) return null;
-        if (typeof CharacterRefresh === 'function') CharacterRefresh(C, false, undefined);
+        CharacterRefresh(C, false, undefined);
 
         // A newly reconstructed character needs time for BC's image/texture cache to finish.
         // Loaded assets mark C.MustDraw; rebuild on that signal, then require several identical
@@ -570,7 +557,7 @@ async function loadAvatarFromBundle(mn, profile) {
             const isLive = C && (C === Player || C === globalThis.CurrentCharacter
                     || C === globalThis.CharacterAppearanceSelection
                     || (ChatRoomCharacter || []).includes(C));
-            if (C && !isLive && typeof globalThis.CharacterDelete === 'function') globalThis.CharacterDelete(C, false);
+            if (C && !isLive) CharacterDelete(C, false);
         } catch (error) { warnLimited(`temporary avatar character cleanup failed (${mn})`, error); }
     }
 }

@@ -27,17 +27,6 @@ test('language changes are pushed to listeners without any polling timer', () =>
     assert.equal(engine.refreshLanguage(), false, 'same language is not reported twice');
 });
 
-test('other tabs, focus and visibility changes are detected through events', () => {
-    const seen = [];
-    engine.onChange(lang => seen.push(lang));
-    store.set('BondageClubLanguage', 'FR');
-    listeners.storage({ key: 'BondageClubLanguage' });
-    store.set('BondageClubLanguage', 'DE');
-    listeners.storage({ key: 'unrelated' });          // ignored key: no re-detection
-    assert.deepEqual(seen, ['FR']);
-    listeners.focus();
-    assert.deepEqual(seen, ['FR', 'DE']);
-    store.set('BondageClubLanguage', 'EN');
-    listeners['doc:visibilitychange']();
-    assert.deepEqual(seen, ['FR', 'DE', 'EN']);
+test('the engine registers no DOM event listeners; BC\'s language hook drives refreshLanguage', () => {
+    assert.deepEqual(Object.keys(listeners), [], 'no window/document listeners are installed');
 });

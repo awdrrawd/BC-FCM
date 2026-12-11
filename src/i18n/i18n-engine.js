@@ -308,16 +308,7 @@
         }
         return true;
     }
-    window.addEventListener?.('storage', event => {
-        if (!event.key || event.key === 'BondageClubLanguage') refreshLanguage();
-    });
-    window.addEventListener?.('focus', refreshLanguage);
-    // Native language controls update within the same tab; notify after their click handlers.
-    window.addEventListener?.('click', () => queueMicrotask(refreshLanguage));
-    window.addEventListener?.('change', () => queueMicrotask(refreshLanguage));
-    document.addEventListener?.('visibilitychange', () => {
-        if (!document.hidden) refreshLanguage();
-    });
+    // 語言切換由 BC 的 TranslationSwitchLanguage 觸發：掛鉤該函式的插件（FCM）在切換後呼叫 refreshLanguage()。
     function onChange(listener) {
         if (typeof listener !== 'function') return () => {};
         _languageListeners.add(listener);
