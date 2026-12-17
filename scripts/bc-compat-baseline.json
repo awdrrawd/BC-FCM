@@ -1,8 +1,8 @@
 {
-  "gameVersion": "R134",
+  "gameVersion": "R135Beta2",
   "functions": {
     "ChatRoomClick": {
-      "hash": "49382E96",
+      "hash": "B226BFBD",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomLeave": {
@@ -25,8 +25,12 @@
       "hash": "6F5B5E1A",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
+    "ChatRoomSyncCharacter": {
+      "hash": "3B0578E8",
+      "file": "Screens/Online/ChatRoom/ChatRoom.js"
+    },
     "ChatRoomSyncMemberJoin": {
-      "hash": "2A9CB40B",
+      "hash": "AB7C054C",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomSyncMemberLeave": {
@@ -41,12 +45,8 @@
       "hash": "0BBD5F99",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
-    "ChatRoomSyncSingle": {
-      "hash": "139C0D33",
-      "file": "Screens/Online/ChatRoom/ChatRoom.js"
-    },
     "DrawCharacter": {
-      "hash": "9272BAF3",
+      "hash": "86574E7D",
       "file": "Scripts/Drawing.js"
     },
     "DrawProcess": {
@@ -54,11 +54,11 @@
       "file": "Scripts/Drawing.js"
     },
     "InformationSheetLoad": {
-      "hash": "1121BD37",
+      "hash": "BC79341F",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "InformationSheetRun": {
-      "hash": "82ADDEDB",
+      "hash": "084BE790",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
     },
     "MainHallClick": {

@@ -16,6 +16,14 @@ import { decorateInfoSheetRelations } from './info-sheet-relations.js';
 
 // Profile 關係人快速搜尋：BC 資訊頁是 DOM 畫面，InformationSheetLoad 完成後直接在關係列上附加搜尋入口。
 let _introShown = false;   // 初始化提示只顯示一次
+
+// R135 起聊天室左側（角色／地圖）與聊天欄的分割位置可調整（ChatRoomMapViewSplitPosition，預設 1000）。
+// 按鈕貼著分割線左側；預設 1000 時等同原本的 BTN_X(955)，取不到該變數時也退回 BTN_X。
+function chatRoomButtonX() {
+    const split = globalThis.ChatRoomMapViewSplitPosition;
+    if (typeof split !== 'number' || !Number.isFinite(split)) return BTN_X;
+    return Math.min(Math.max(split - BTN_W, 0), 2000 - BTN_W);
+}
 let _hooksRegistered = false;
 
 const INFO_SEARCH_STYLE_ID = 'fcm-info-search-style';
@@ -194,7 +202,9 @@ function registerHooks() {
     modApi.hookFunction('ChatRoomSyncReorderPlayers', 0, (args, next) => {
         const result = next(args); notifyPanelChange('room'); return result;
     });
-    modApi.hookFunction('ChatRoomSyncSingle', 0, (args, next) => {
+    // R135：ChatRoomSyncSingle 已改為空函式（deprecated），伺服器的 ChatRoomSyncSingle 事件
+    // 與 ChatRoomSyncCharacter 事件都改由 ChatRoomSyncCharacter 處理，因此改掛這個函式。
+    modApi.hookFunction('ChatRoomSyncCharacter', 0, (args, next) => {
         const result = next(args); notifyPanelChange('room'); return result;
     });
     modApi.hookFunction('DrawProcess', 10, (args, next) => {
@@ -203,8 +213,9 @@ function registerHooks() {
             if (cfg.btnShowChatRoom) {
                 const btnColor = (panelOpen || panelMini) ? 'Pink' : 'Gray';
                 MainCanvas.globalAlpha = 0.75;
-                DrawButton(BTN_X, BTN_Y, BTN_W, BTN_H, '', btnColor, '', 'Friends & Room Manager');
-                if (fcmIconImage) { const pad = 4; DrawImageResize(fcmIconImage, BTN_X + pad, BTN_Y + pad, BTN_W - pad * 2, BTN_H - pad * 2); }
+                const btnX = chatRoomButtonX();
+                DrawButton(btnX, BTN_Y, BTN_W, BTN_H, '', btnColor, '', 'Friends & Room Manager');
+                if (fcmIconImage) { const pad = 4; DrawImageResize(fcmIconImage, btnX + pad, BTN_Y + pad, BTN_W - pad * 2, BTN_H - pad * 2); }
                 MainCanvas.globalAlpha = 1.0;
             }
         }
@@ -213,7 +224,7 @@ function registerHooks() {
     });
 
     modApi.hookFunction('ChatRoomClick', 10, (args, next) => {
-        if (cfg.btnShowChatRoom && MouseIn(BTN_X, BTN_Y, BTN_W, BTN_H)) { buildPanel(); togglePanel(); return; }
+        if (cfg.btnShowChatRoom && MouseIn(chatRoomButtonX(), BTN_Y, BTN_W, BTN_H)) { buildPanel(); togglePanel(); return; }
         next(args);
     });
     modApi.hookFunction('ChatRoomLeave', 0, (args, next) => { closePanel(); return next(args); });

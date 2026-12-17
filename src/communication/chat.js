@@ -124,7 +124,12 @@ const chatSender = createChatSender({
 });
 const presence = createChatPresenceService({
     config: cfg, saveConfig: saveCfg, getPlayer: () => Player,
-    syncSharedSettings: () => globalThis.ServerPlayerOnlineSharedSettingsSync?.(),
+    // BC 已沒有 ServerPlayerOnlineSharedSettingsSync，改直接把 OnlineSharedSettings 排入帳號更新佇列。
+    syncSharedSettings: () => {
+        const player = globalThis.Player;
+        if (typeof globalThis.ServerPlayerOnlineSharedSettingsSync === 'function') return globalThis.ServerPlayerOnlineSharedSettingsSync();
+        if (player?.OnlineSharedSettings) globalThis.ServerAccountUpdate?.QueueData({ OnlineSharedSettings: player.OnlineSharedSettings });
+    },
     onError: error => warnLimited('chat presence sync failed', error),
 });
 const roomState = createChatRoomStateService({
