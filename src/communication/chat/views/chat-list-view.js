@@ -31,7 +31,7 @@ function notificationsHtml({ rowsHtml, notificationTab, notificationSearch, esc,
 function groupsHtml({ definitions, group, rowsHtml, groupMode, groupSearch, esc, text }) {
     return `${searchHtml(groupSearch, esc, text)}
         <div class="fcm-chat-subtabs"><button class="${groupMode === 'room' ? 'active' : ''}" data-group-mode="room">${text('chatRoom')}</button><button class="${groupMode === 'groups' ? 'active' : ''}" data-group-mode="groups">${text('chatGroupsTab')}</button></div>
-        ${groupMode === 'groups' ? `<div class="fcm-chat-group-tabs"><button class="fcm-chat-group-add" data-add-group>＋</button>${definitions.groups.map(item => `<button class="${item.id === group.id ? 'active' : ''}" data-group="${item.id}">${esc(item.label)}</button>`).join('')}</div>` : ''}
+        ${groupMode === 'groups' ? `<div class="fcm-chat-group-tabs"><button class="fcm-chat-group-add" data-add-group>＋</button>${definitions.groups.map(item => `<button class="${item.id === group.id ? 'active' : ''}" data-group="${esc(item.id)}">${esc(item.label)}</button>`).join('')}</div>` : ''}
         <div class="fcm-chat-scroll">${rowsHtml || `<div class="fcm-chat-empty">${text('chatGroupEmpty')}</div>`}</div>`;
 }
 
