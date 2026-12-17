@@ -1,4 +1,4 @@
-import { T } from '../i18n/i18n.js';
+import { T, TH } from '../i18n/i18n.js';
 import { amAdmin, inRoomFn, getDisplayName, isFriendOf } from '../data/data.js';
 import { notifyPanelChange, minimizePanel, closePanel } from '../panel/panel-controller.js';
 import { sendBcxAwareBeep } from '../communication/bcx-compat.js';
@@ -203,7 +203,7 @@ function sendFriendReqNotify(mn) {
         // 借用 Leash 通道送 FCM 標籤，但刻意不附 ChatRoomName / ChatRoomSpace。
         // 接收端 FCM 會在 ServerAccountBeep hook 中攔截，不交給遊戲牽引流程。
         ServerSend('AccountBeep', { MemberNumber: mn, BeepType: 'Leash', IsSecret: true, Message: FRIENDREQ_MSG });
-        ChatRoomSendLocal(T('friendReqSent', getDisplayName(mn)), 5000);
+        ChatRoomSendLocal(TH('friendReqSent', getDisplayName(mn)), 5000);
     } catch (e) { warnLimited('sendFriendReqNotify', e); }
 }
 
@@ -235,7 +235,7 @@ function handleIncomingFriendReq(fromNum, fromName) {
     };
     row.appendChild(mkCardBtn(T('btnAgree'), '#123a20', '#40a860', '#90f0b0', () => {
         doAddFriend(fromNum);
-        ChatRoomSendLocal(T('friendReqAdded', dname), 5000);
+        ChatRoomSendLocal(TH('friendReqAdded', dname), 5000);
         el.remove();
     }));
     row.appendChild(mkCardBtn(T('btnCancel'), 'transparent', '#555', '#bbb', () => el.remove()));
@@ -281,7 +281,7 @@ function shareRoomToChat(room) {
                     Count: mc, Limit: ml, Desc: desc, Priv: _roomIsPrivate(room) ? 1 : 0, Type: typeLbl || '' },
             ],
         });
-        ChatRoomSendLocal(T('roomShareLocalDone', room.Name), 5000);
+        ChatRoomSendLocal(TH('roomShareLocalDone', room.Name), 5000);
     } catch (e) { warnLimited('shareRoomToChat', e); }
 }
 
