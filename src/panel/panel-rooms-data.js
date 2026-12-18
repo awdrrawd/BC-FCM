@@ -7,6 +7,30 @@ let _roomResults = [];
 const _roomCache = new Map();
 const _pendingRoomQueries = new Set();
 
+// BC 的 ServerRoomSearch 用 ServerSocket.once 等回應，回應沒有請求編號：同時送出多筆時，
+// 每一筆都會拿到第一個回應。所以 FCM 的查詢一次只送一筆；使用者操作排在背景補資料前面。
+const _userSearches = [];
+const _backgroundSearches = [];
+let _searching = false;
+
+async function _runSearches() {
+    if (_searching) return;
+    _searching = true;
+    while (_userSearches.length || _backgroundSearches.length) {
+        const { query, options, resolve, reject } = _userSearches.shift() ?? _backgroundSearches.shift();
+        try { resolve(await ServerRoomSearch(query, options)); }
+        catch (error) { reject(error); }
+    }
+    _searching = false;
+}
+
+function _searchRooms(query, options, background = false) {
+    return new Promise((resolve, reject) => {
+        (background ? _backgroundSearches : _userSearches).push({ query, options, resolve, reject });
+        void _runSearches();
+    });
+}
+
 function getRoomResults() { return _roomResults; }
 function setRoomResults(v) { _roomResults = v || []; }
 
@@ -34,8 +58,8 @@ function _cacheRooms(rooms) {
 
 async function doRoomSearch(query, zone) {
     try {
-        const res = await ServerRoomSearch(query || '', { Language: '', Space: zone, Game: '', FullRooms: false });
-        if (!res || res.err || !res.value) return [];
+        const res = await _searchRooms(query || '', { Language: '', Space: zone, Game: '', FullRooms: false });
+        if (!res?.value) return [];
         _cacheRooms(res.value);
         return res.value;
     } catch(e) { warnLimited('doRoomSearch', e); return []; }
@@ -48,8 +72,8 @@ async function queryRoomInfo(roomName, space, onUpdate) {
         const zones = space !== undefined ? [space, 'X', '', 'M'] : ['X', '', 'M'];
         for (const z of [...new Set(zones)]) {
             try {
-                const res = await ServerRoomSearch(roomName, { Language: '', Space: z, Game: '', FullRooms: true });
-                if (!res || res.err || !res.value) continue;
+                const res = await _searchRooms(roomName, { Language: '', Space: z, Game: '', FullRooms: true }, true);
+                if (!res?.value) continue;
                 const found = res.value.find(r => r.Name === roomName);
                 if (found) { _cacheRooms([found]); if (onUpdate) onUpdate(_roomCache.get(roomName)); break; }
             } catch (error) { warnLimited(`favorite room lookup failed (${roomName})`, error); }
@@ -74,8 +98,8 @@ async function fetchRoomFull(roomName, space) {
     const zones = space !== undefined && space !== null ? [space, 'X', '', 'M'] : ['X', '', 'M'];
     for (const z of [...new Set(zones)]) {
         try {
-            const res = await ServerRoomSearch(roomName, { Language: '', Space: z, Game: '', FullRooms: false });
-            if (!res || res.err || !res.value) continue;
+            const res = await _searchRooms(roomName, { Language: '', Space: z, Game: '', FullRooms: false });
+            if (!res?.value) continue;
             const found = res.value.find(r => r.Name === roomName);
             if (found) { _cacheRooms(res.value); return found; }
         } catch (error) { warnLimited(`room lookup failed (${roomName})`, error); }

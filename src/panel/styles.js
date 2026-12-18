@@ -160,6 +160,10 @@ function injectStyles() {
     if (document.getElementById('fcm-css')) return;
     const s = document.createElement('style'); s.id = 'fcm-css';
     s.textContent = `
+/* BC R135 把 html 字體改成隨視窗縮放（min(4dvh,2dvw)，1080p 約 40px）。FCM 掛在 body 下的根容器
+   固定回 16px（R134 時繼承到的值），裡面沒指定大小的文字、按鈕、輸入框才不會跟著放大。
+   :where 不加特異度，元件自己指定的字體大小照常生效。 */
+:where(#fcm-panel,.fcm-overlay){font-size:16px}
 #fcm-panel,#fcm-panel *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
 .fcm-overlay{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
 .fcm-dialog{width:min(380px,88vw);padding:28px 24px;display:flex;flex-direction:column;gap:20px;background:#241840;color:#e8d0ff;border:2px solid #7060c0;border-radius:14px;box-shadow:0 8px 40px rgba(0,0,0,.8);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
