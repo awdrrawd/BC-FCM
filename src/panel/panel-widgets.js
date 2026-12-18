@@ -3,7 +3,7 @@ import { makeSearchWrap } from '../ui/search-clear.js';
 import { cfg } from '../core/config.js';
 import { T } from '../i18n/i18n.js';
 import { PDB, _pc, Snapshot, _avQueue, _avBusy, _processAvQueue, loadAvatarFromBundle, _captureSnapshotDelayed, syncRoomAvatar } from '../data/profile-db.js';
-import { getDisplayName, REL_ORDER, getRel, isFriendOf, canBeep, inRoomFn, isFav, toggleFav } from '../data/data.js';
+import { getDisplayName, REL_ORDER, isFriendOf, isBeepContact, canBeep, inRoomFn, isFav, toggleFav } from '../data/data.js';
 import { roomOp, doView, doBeep, doWhisper, doToggleList, doRemoveFriend, showConfirm, showAddFriendConfirm } from '../chat/actions.js';
 import { openChat } from '../communication/chat.js';
 // 共用的元素工廠與列表輔助：頭像、關係/權限標籤、按鈕、搜尋框、
@@ -160,11 +160,11 @@ function buildPersonOps(mn, { isInRoom = false, isMe = false, oneSided = false, 
 
     if (!isMe) {
         if (isInRoom && whisper) actions.appendChild(mkBtn(T('btnWhisper'), '', () => cfg.takeoverFcmChatButtons && cfg.communicationEnabled && cfg.mergeWhispers !== false ? openChat(mn) : doWhisper(mn)));
-        // forceBeep：一律顯示私訊按鈕。私訊/BEEP 僅真正的好友（含主人／戀人／奴隸）可用，
+        // forceBeep：一律顯示私訊按鈕。私訊/BEEP 僅真正的好友（含主人／戀人／奴隸，且關係優先於好友名單）可用，
         //  「同房間」不算可私訊條件，非好友時反灰停用。
         if (canBeep(mn) || forceBeep) {
             const beepBtn = mkBtn(T('btnBeep'), 'fcm-btn-blue', () => cfg.takeoverFcmChatButtons && cfg.communicationEnabled ? openChat(mn) : doBeep(mn));
-            const beepable = isFriendOf(mn) || ['owner', 'lover', 'sub'].includes(getRel(mn));
+            const beepable = isBeepContact(mn);
             if (!beepable) { beepBtn.disabled = true; beepBtn.title = T('noBeepNotFriend'); }
             actions.appendChild(beepBtn);
         }

@@ -1,7 +1,7 @@
 import { markSeen } from '../data/profile-seen.js';
 import { processChatMedia } from './chat/controllers/chat-media.js';
 import { cfg, saveCfg, isMobile } from '../core/config.js';
-import { getDisplayName as getSharedDisplayName, getRoomInfo, inRoomFn, getOnlineFriend, requestOnlineFriends, buildFriendList, getAllRels, isFav, toggleFav, isFriendOf } from '../data/data.js';
+import { getDisplayName as getSharedDisplayName, getRoomInfo, inRoomFn, getOnlineFriend, requestOnlineFriends, buildFriendList, getAllRels, isFav, toggleFav, isBeepContact } from '../data/data.js';
 import { getCachedRoomInfo, queryRoomInfo, fetchRoomFull } from '../panel/panel-rooms-data.js';
 import { PDB, _pc, Snapshot, loadAvatarFromBundle, syncRoomAvatar } from '../data/profile-db.js';
 import { ChatStore, OfflineQueue } from './chat/data/index.js';
@@ -64,7 +64,7 @@ function resetMessageSelectionState() {
 }
 
 const contactService = createChatContactService({
-    config: cfg, snapshot: Snapshot, syncRoomAvatar, displayName: getSharedDisplayName, inRoom: inRoomFn, isFriend: isFriendOf,
+    config: cfg, snapshot: Snapshot, syncRoomAvatar, displayName: getSharedDisplayName, inRoom: inRoomFn, isFriend: isBeepContact,
     getPlayer: () => Player, getRoomCharacters: () => ChatRoomCharacter, getOnlineFriend,
     getRemoteProfiles: () => remoteProfiles,
 });
@@ -96,7 +96,7 @@ const autoReply = createChatAutoReplyService({
     recordMessage: (...args) => recordMessage(...args), runWithoutOutgoingCapture,
 });
 const offlineDelivery = createOfflineDeliveryService({
-    offlineQueue: OfflineQueue, chatStore: ChatStore, isFriend: isFriendOf, sendBeep: sendBcxAwareBeep, runWithoutOutgoingCapture,
+    offlineQueue: OfflineQueue, chatStore: ChatStore, isFriend: isBeepContact, sendBeep: sendBcxAwareBeep, runWithoutOutgoingCapture,
     onDelivered: async stored => {
         setMessageIndex(await ChatStore.recentIndex());
         if (root?.isConnected && root.style.display !== 'none') {
@@ -108,7 +108,7 @@ const offlineDelivery = createOfflineDeliveryService({
     onError: error => warnLimited('offline message delivery failed', error),
 });
 const chatSender = createChatSender({
-    offlineQueue: OfflineQueue, isFriend: isFriendOf,
+    offlineQueue: OfflineQueue, isFriend: isBeepContact,
     warn: warnLimited,
     loadSharedProfile: async memberNumber => {
         const saved = await PDB.get(memberNumber);
@@ -133,7 +133,7 @@ const presence = createChatPresenceService({
     onError: error => warnLimited('chat presence sync failed', error),
 });
 const roomState = createChatRoomStateService({
-    getRoomInfo, inRoom: inRoomFn, isFriend: isFriendOf, isOnline, canWhisper: () => cfg.mergeWhispers !== false,
+    getRoomInfo, inRoom: inRoomFn, isFriend: isBeepContact, isOnline, canWhisper: () => cfg.mergeWhispers !== false,
     getCurrentRoom: () => ChatRoomData, text: T,
 });
 const profileSuggestion = createProfileSuggestionController({
@@ -147,7 +147,7 @@ const composer = createChatComposer({
     onSent: (memberNumber, original) => { if (drafts.get(memberNumber) === original) drafts.clear(memberNumber); },
     text: T,
     getRoot: () => root, getMemberNumber: () => selectedMember, displayName: getDisplayName,
-    capability, isFriend: isFriendOf, sender: chatSender, getReplyTarget: replyController.get,
+    capability, isFriend: isBeepContact, sender: chatSender, getReplyTarget: replyController.get,
     clearReplyTarget: replyController.clear,
 });
 const profileViewer = createChatProfileViewer({
@@ -171,7 +171,7 @@ const historyViewport = createChatHistoryViewportController({
 const forwardTargets = createChatForwardTargetsController({
     getRoot: () => root, getRoomCharacters: () => ChatRoomCharacter, getFriendRows: buildFriendList,
     getSelfMemberNumber: () => Player?.MemberNumber, getConversationMemberNumber: () => selectedMember,
-    isFriend: isFriendOf, isOnline, avatarHtml, displayName: getDisplayName, text: TH,
+    isFriend: isBeepContact, isOnline, avatarHtml, displayName: getDisplayName, text: TH,
     hasSelection: () => messageSelection.size() > 0, isStackedDetail: () => stackedDetail,
     refreshChatList: () => chatList.refresh(), hydrateAvatars: hydrateChatAvatars, onSelect: memberNumber => selectedActions.forwardTo(memberNumber),
 });
@@ -195,7 +195,7 @@ const messageActions = createChatMessageActionsController({
 const conversationPresenter = createChatConversationPresenter({
     getMemberNumber: () => selectedMember, getConfig: () => cfg, getRoom: () => ChatRoomData,
     getRoomCharacters: () => ChatRoomCharacter, getCachedRoomInfo, capability: composer.getChannel, roomState,
-    isFriend: isFriendOf, inRoom: inRoomFn, avatarHtml, displayName: getDisplayName, biography,
+    isFriend: isBeepContact, inRoom: inRoomFn, avatarHtml, displayName: getDisplayName, biography,
     hasSavedProfile: memberNumber => !!_pc[memberNumber]?.characterBundle,
     isContactCardOpen: contactCard.isOpen, getMessages: () => conversation.messages,
     getUnread: () => conversation.unread, isMultiSelect: messageSelection.isActive, getSelectMode: messageSelection.getMode,
@@ -209,7 +209,7 @@ const conversationPresence = createChatConversationPresence({
 });
 const selectedActions = createChatSelectedActions({
     selection: messageSelection, getPlayer: () => Player, getConversationMemberNumber: () => selectedMember,
-    displayName: getDisplayName, cleanContent: cleanMessage, capability, isFriend: isFriendOf,
+    displayName: getDisplayName, cleanContent: cleanMessage, capability, isFriend: isBeepContact,
     sender: chatSender, getRoom: () => ChatRoomData,
     sendRoomMessage: (...args) => ServerSend(...args), exportConversation: exportConversationFile,
     biography, avatarUrl, chatColors,
@@ -270,7 +270,7 @@ const memberMenu = createChatMemberMenu({
         const state = roomState.get(memberNumber);
         return { canOpenRoom: state.canOpenRoom, hideRoom: state.sameRoom || !!state.roomInfo?.isCurrent };
     },
-    requestRoomName: memberNumber => { if (isFriendOf(memberNumber)) requestOnlineFriends(); },
+    requestRoomName: memberNumber => { if (isBeepContact(memberNumber)) requestOnlineFriends(); },
     goToRoom: memberNumber => {
         const info = roomState.get(memberNumber).roomInfo;
         if (!info?.name) return;

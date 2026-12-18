@@ -484,8 +484,10 @@ function _appendChatCard(uiId) {
     if (floating) container = document.body;
     if (!container) return null;
     const el = document.createElement('div'); el.id = uiId; el.className = 'fcm-chat-card';
+    // floating：掛在 body 底下，1em 會吃到 BC R135 的 html 縮放字體（min(4dvh,2dvw)），所以固定 16px；
+    // 嵌在 BC 聊天記錄裡時則刻意用 1em，跟隨玩家自己設定的聊天字體大小。
     el.style.cssText = floating
-        ? 'position:fixed;bottom:120px;left:50%;transform:translateX(-50%);z-index:99999;max-width:600px;width:90vw;background:rgba(40,15,55,.97);border:2px solid #9060d0;border-radius:10px;padding:12px 16px;font-size:1em;line-height:1.6;color:#eee;box-shadow:0 4px 24px rgba(0,0,0,.7);'
+        ? 'position:fixed;bottom:120px;left:50%;transform:translateX(-50%);z-index:99999;max-width:600px;width:90vw;background:rgba(40,15,55,.97);border:2px solid #9060d0;border-radius:10px;padding:12px 16px;font-size:16px;line-height:1.6;color:#eee;box-shadow:0 4px 24px rgba(0,0,0,.7);'
         : 'background:rgba(40,15,55,.93);border:2px solid #9060d0;border-radius:8px;padding:10px 14px;margin:6px 4px;font-size:1em;line-height:1.5;color:#eee;';
     container.appendChild(el);
     return el;
