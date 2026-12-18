@@ -181,12 +181,24 @@ function getRoomPerms(mn) {
 }
 function amAdmin() { return !!(ChatRoomData && ChatRoomData.Admin && ChatRoomData.Admin.includes(Player.MemberNumber)); }
 function inRoomFn(mn) { return !!(ChatRoomCharacter && ChatRoomCharacter.find(c => c.MemberNumber === parseInt(mn))); }
+// 只代表「在自己的好友名單裡」（含單向好友）。加／刪好友按鈕要看這個；能不能私訊、招喚請用 isBeepContact。
 function isFriendOf(mn) { return !!(Player.FriendList && Player.FriendList.includes(parseInt(mn))); }
+// 主人／戀人（含 AFC 戀人）／奴隸。BC 伺服器會把這些關係人一併放進 OnlineFriends，
+// 就算對方沒在好友名單、或自己沒加對方，BC 自己的好友列表一樣能對他們發 beep。
+function isRelationContact(mn) {
+    mn = parseInt(mn);
+    if (!Player || !mn || mn === parseInt(Player.MemberNumber)) return false;
+    const rel = getRel(mn);
+    return rel === 'owner' || rel === 'lover' || rel === 'sub';
+}
+// 私訊／招喚的聯絡人判斷：先看主奴、戀人關係，才看好友名單。
+// 主奴、戀人一定可聯絡；其餘人必須在好友名單內，而單向好友（對方沒回加）在伺服器端不會出現在
+// OnlineFriends，之後仍由 getOnlineFriend 判成離線／不可用，維持原本行為。
+function isBeepContact(mn) { return isRelationContact(mn) || isFriendOf(mn); }
 function canBeep(mn) {
     mn = parseInt(mn);
     if (inRoomFn(mn)) return true;
-    const rel = getRel(mn);
-    if (rel === 'owner' || rel === 'lover' || rel === 'sub') return true;
+    if (isRelationContact(mn)) return true;
     const _of = getOnlineFriend(mn);
     return !!(_of && _of.Type === 'Friend');
 }
@@ -263,4 +275,4 @@ function requestOnlineFriends() {
 }
 function setShowNickname(v) { showNickname = v; }
 
-export { onlineFriends, getOnlineFriend, setOnlineFriends, requestOnlineFriends, showNickname, setShowNickname, getRel, getAllRels, REL_ORDER, getDisplayName, matchesSearch, searchScore, matchesSearchFields, searchScoreFields, buildFriendList, getZone, getRoomInfo, getRoomPerms, amAdmin, inRoomFn, isFriendOf, canBeep, _getWhisperTargetMN, isFav, toggleFav };
+export { onlineFriends, getOnlineFriend, setOnlineFriends, requestOnlineFriends, showNickname, setShowNickname, getRel, getAllRels, REL_ORDER, getDisplayName, matchesSearch, searchScore, matchesSearchFields, searchScoreFields, buildFriendList, getZone, getRoomInfo, getRoomPerms, amAdmin, inRoomFn, isFriendOf, isRelationContact, isBeepContact, canBeep, _getWhisperTargetMN, isFav, toggleFav };
