@@ -3,6 +3,7 @@ import { _getWhisperTargetMN, getDisplayName, inRoomFn } from '../data/data.js';
 import { Snapshot } from '../data/profile-db.js';
 import { T } from '../i18n/i18n.js';
 import { warnLimited } from '../core/logger.js';
+import { chatRoomSplitX } from '../ui/canvas-button.js';
 
 let _wavLastMN = null;        // last rendered MN
 let _wavImageCache = null;    // offscreen Image/canvas to blit
@@ -52,16 +53,18 @@ async function _buildWavImage(mn) {
 
 // Draw whisper avatar onto BC's main canvas.
 // BC canvas is 2000×1000 in logical units; the <canvas> element is scaled by CSS.
-// We place the box just to the left of the InputChat area, bottom of screen.
-// Logical position: x = 1000 - BOX_W - margin, y = 1000 - BOX_H - margin
+// We place the box just to the left of the chat column (R135: the split line is adjustable), bottom of screen.
+// Logical position: x = split - BOX_W - margin, y = 1000 - BOX_H - margin
 function _drawWavOnCanvas() {
     if (!cfg.whisperAvatar || !_wavImageCache) return;
+    const split = chatRoomSplitX();
+    if (split >= 2000) return;   // R135：聊天欄被收起時沒有輸入框，不畫密語頭像
     try {
         // MainCanvas 的座標系就是 BC 的 2000×1000 邏輯座標，不需要自行換算像素比例。
         const ctx = MainCanvas;
         const BOX  = 80;
         const MRGN = 10;
-        const x = 1000 - BOX - MRGN;
+        const x = split - BOX - MRGN;
         const y = 1000 - BOX - MRGN;
 
         ctx.save();

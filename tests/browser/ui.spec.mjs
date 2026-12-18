@@ -61,3 +61,14 @@ test('pending people visits ignore out-of-order results and leaving', async ({pa
     await page.evaluate(()=>fixture.people());await page.waitForFunction(()=>loads.length===3);
     await page.evaluate(()=>{fixture.leave();loads[2]([]);});await expect(page.locator('#fcm-content')).toBeEmpty();
 });
+test('clicking the panel header does not move the centered panel; dragging moves it by the pointer delta', async ({page}) => {
+    await page.evaluate(() => fixture.dragPanel());
+    const panel = page.locator('#drag-panel'), title = page.locator('#drag-hdr');
+    const before = await panel.boundingBox(), t = await title.boundingBox();
+    await page.mouse.move(t.x + 200, t.y + 10); await page.mouse.down(); await page.mouse.up();
+    expect(await panel.boundingBox()).toEqual(before);
+    await page.mouse.move(t.x + 200, t.y + 10); await page.mouse.down();
+    await page.mouse.move(t.x + 250, t.y + 40, {steps: 5}); await page.mouse.up();
+    const after = await panel.boundingBox();
+    expect(after.x).toBeCloseTo(before.x + 50, 0); expect(after.y).toBeCloseTo(before.y + 30, 0);
+});

@@ -43,8 +43,8 @@ FCM 掛鉤 21 個 BC 函式；改版後是否仍有效由 [bc-compat.md](bc-comp
 |---|---|---|
 | 訊息與連線 | `ServerAccountBeep`(10/0)、`ServerSend`(10)、`ServerAccountQueryResult` | 優先序 10 用於明確啟用的 BCX 繞過 |
 | 聊天 | `ChatRoomMessage`(10/0)、`ChatRoomMessageDisplay`(99) | 0 處理 WPS 隱藏分享訊息 |
-| 房間 | `ChatRoomSync`、`…MemberJoin/Leave/RoomProperties/ReorderPlayers/Single`、`ChatRoomClick`、`ChatRoomLeave` | 面板更新來源；離房會關閉面板 |
-| 畫面 | `DrawProcess`、`DrawCharacter`、`MainHallRun/Click`、`ChatRoomSetTarget` | FCM 按鈕、幽靈隱身、密語輸入框樣式與頭像（僅在目標或輸入內容改變時更新） |
+| 房間 | `ChatRoomSync`、`…MemberJoin/Leave/RoomProperties/ReorderPlayers/Character`、`ChatRoomClick`、`ChatRoomLeave` | 面板更新來源；離房會關閉面板 |
+| 畫面 | `ChatRoomRun`、`DrawCharacter`、`MainHallDraw/Click`、`ChatRoomSetTarget` | FCM 按鈕（大廳、聊天室，版面與繪製集中在 `ui/canvas-button.js`，聊天室按鈕與密語頭像跟隨 R135 的分割線）、幽靈隱身、密語輸入框樣式與頭像（僅在目標或輸入內容改變時更新） |
 | 個人資料頁 | `InformationSheetLoad`(0)、`InformationSheetRun`(8) | Load（DOM 資料頁）：加入自己頁面的 FCM 按鈕、最後見面與關係人搜尋按鈕；Run 8：AFC 拓展戀人面板重建時補上搜尋入口 |
 | 語言 | `TranslationSwitchLanguage` | 取代輪詢 |
 

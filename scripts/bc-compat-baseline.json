@@ -1,5 +1,5 @@
 {
-  "gameVersion": "R135Beta2",
+  "gameVersion": "R135",
   "functions": {
     "ChatRoomClick": {
       "hash": "B226BFBD",
@@ -14,7 +14,11 @@
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomMessageDisplay": {
-      "hash": "98AEE505",
+      "hash": "A06CD1B1",
+      "file": "Screens/Online/ChatRoom/ChatRoom.js"
+    },
+    "ChatRoomRun": {
+      "hash": "3D4B25E7",
       "file": "Screens/Online/ChatRoom/ChatRoom.js"
     },
     "ChatRoomSetTarget": {
@@ -49,10 +53,6 @@
       "hash": "86574E7D",
       "file": "Scripts/Drawing.js"
     },
-    "DrawProcess": {
-      "hash": "807CA55E",
-      "file": "Scripts/Drawing.js"
-    },
     "InformationSheetLoad": {
       "hash": "BC79341F",
       "file": "Screens/Character/InformationSheet/InformationSheet.js"
@@ -65,8 +65,8 @@
       "hash": "4FA65FF2",
       "file": "Screens/Room/MainHall/MainHall.js"
     },
-    "MainHallRun": {
-      "hash": "DC0A55D5",
+    "MainHallDraw": {
+      "hash": "70B94166",
       "file": "Screens/Room/MainHall/MainHall.js"
     },
     "ServerAccountBeep": {
