@@ -11,6 +11,7 @@ import { updatePanelView, disposePanelView } from './panel-lifecycle.js';
 import { createPanelRefresh, panelSnapshot } from './panel-refresh.js';
 import { showPanelLoading } from './panel-loading.js';
 import { installDragScroll } from '../ui/drag-scroll.js';
+import { installPanelDrag } from './panel-drag.js';
 import { setPanelController } from './panel-controller.js';
 import { requestOnlineFriends, onlineFriends, buildFriendList, inRoomFn } from '../data/data.js';
 import { warnLimited } from '../core/logger.js';
@@ -69,19 +70,7 @@ function buildPanel() {
     panel.appendChild(hdr); panel.appendChild(tabBar); panel.appendChild(content);
     document.body.appendChild(panel); panelEl = panel;
     syncPanelMaximize(panel);
-    let drag = { on: false, ox: 0, oy: 0 };
-    hdr.addEventListener('mousedown', e => { if (e.target.closest('button') || panel.classList.contains('maximized')) return; drag.on = true; const r = panel.getBoundingClientRect(); drag.ox = e.clientX - r.left; drag.oy = e.clientY - r.top; panel.style.transform = 'none'; e.preventDefault(); });
-    document.addEventListener('mousemove', e => {
-        if (!drag.on) return;
-        // 夾住位置：讓標題列（fcm-hdr）永遠留在畫面內，避免拖出視窗後找不到
-        const hdrH = hdr.offsetHeight || 46;
-        const pw = panel.offsetWidth || 400;
-        let nl = e.clientX - drag.ox, nt = e.clientY - drag.oy;
-        nt = Math.max(0, Math.min(nt, window.innerHeight - hdrH));
-        nl = Math.max(80 - pw, Math.min(nl, window.innerWidth - 80));
-        panel.style.left = nl + 'px'; panel.style.top = nt + 'px';
-    });
-    document.addEventListener('mouseup', () => { drag.on = false; });
+    installPanelDrag(panel, hdr);
     const mini = document.createElement('div'); mini.id = 'fcm-mini';
     mini.innerHTML = `<span style="font-size:16px">🎛</span><div class="fcm-mini-pill"></div><span class="fcm-mini-lbl">${TH('miniLabel')}</span>`;
     mini.addEventListener('click', restorePanel); document.body.appendChild(mini); miniEl = mini;

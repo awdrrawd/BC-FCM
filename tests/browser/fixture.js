@@ -6,6 +6,7 @@ import { renderPeople } from '../../src/panel/panel-people.js';
 import { contactCardHtml } from '../../src/communication/chat/views/chat-conversation-view.js';
 import { createChatBalloonController } from '../../src/communication/chat/controllers/chat-balloon.js';
 import { cfg } from '../../src/core/config.js';
+import { installPanelDrag } from '../../src/panel/panel-drag.js';
 
 globalThis.admin = true; globalThis.loads = []; globalThis.sent = [];
 globalThis.Player = { ID: 0, MemberNumber: 10 }; globalThis.ChatRoomData = {};
@@ -18,6 +19,13 @@ const balloons = createChatBalloonController({chatColors:()=>['#17131e','#eee','
     isMaximized:()=>false, waterShapeHtml:()=>'', unreadBadge:()=>'', avatarHtml:()=>'', getDisplayName:String,
     balloonPreviewText:String, hydrateAvatars:async()=>{}, toggleChat:()=>{}});
 globalThis.fixture = {
+    // 與真正面板相同的置中方式（left/top:50% + translate），獨立於 #fcm-panel，只用來驗證標題列拖曳
+    dragPanel() {
+        const panel = document.createElement('div'), hdr = document.createElement('div');
+        panel.id = 'drag-panel'; panel.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;height:200px;background:#222;z-index:2147483647';
+        hdr.id = 'drag-hdr'; hdr.style.cssText = 'height:40px;background:#555'; hdr.innerHTML = '<button type="button">x</button>';
+        panel.append(hdr); document.body.append(panel); installPanelDrag(panel, hdr);
+    },
     order() { content.replaceChildren(); renderRoomOrder(content); },
     confirmOrder() { for (const {packet} of sent) {
         const order=ChatRoomCharacter, from=order.findIndex(c=>c.MemberNumber===(packet.TargetMemberNumber ?? packet.MemberNumber));

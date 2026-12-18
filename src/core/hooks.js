@@ -1,6 +1,7 @@
-import { modApi, cfg, MOD_VER, BTN_X, BTN_Y, BTN_W, BTN_H } from './config.js';
+import { modApi, cfg, MOD_VER, BTN_Y, BTN_W, BTN_H } from './config.js';
 import { FCM_ICON_SVG, fcmIconImage } from '../ui/fcm-icon.js';
 import { SEARCH_ICON } from '../ui/icons.js';
+import { HALL_BUTTON_RECT, isOrgasmLocked, chatRoomSplitX, chatRoomButtonRect, drawCanvasButton } from '../ui/canvas-button.js';
 import { T } from '../i18n/i18n.js';
 import { setOnlineFriends } from '../data/data.js';
 import { PDB, syncRoomAvatar } from '../data/profile-db.js';
@@ -17,13 +18,8 @@ import { decorateInfoSheetRelations } from './info-sheet-relations.js';
 // Profile 關係人快速搜尋：BC 資訊頁是 DOM 畫面，InformationSheetLoad 完成後直接在關係列上附加搜尋入口。
 let _introShown = false;   // 初始化提示只顯示一次
 
-// R135 起聊天室左側（角色／地圖）與聊天欄的分割位置可調整（ChatRoomMapViewSplitPosition，預設 1000）。
-// 按鈕貼著分割線左側；預設 1000 時等同原本的 BTN_X(955)，取不到該變數時也退回 BTN_X。
-function chatRoomButtonX() {
-    const split = globalThis.ChatRoomMapViewSplitPosition;
-    if (typeof split !== 'number' || !Number.isFinite(split)) return BTN_X;
-    return Math.min(Math.max(split - BTN_W, 0), 2000 - BTN_W);
-}
+// 聊天室按鈕矩形：R135 起分割線可調整，按鈕貼著它左側（見 ui/canvas-button.js）。繪製與點擊共用同一份。
+const chatRoomRect = () => chatRoomButtonRect({ y: BTN_Y, w: BTN_W, h: BTN_H }, chatRoomSplitX());
 let _hooksRegistered = false;
 
 const INFO_SEARCH_STYLE_ID = 'fcm-info-search-style';
@@ -207,42 +203,44 @@ function registerHooks() {
     modApi.hookFunction('ChatRoomSyncCharacter', 0, (args, next) => {
         const result = next(args); notifyPanelChange('room'); return result;
     });
-    modApi.hookFunction('DrawProcess', 10, (args, next) => {
-        next(args);
-        if (CurrentScreen === 'ChatRoom' && CurrentCharacter === null) {
-            if (cfg.btnShowChatRoom) {
-                const btnColor = (panelOpen || panelMini) ? 'Pink' : 'Gray';
-                MainCanvas.globalAlpha = 0.75;
-                const btnX = chatRoomButtonX();
-                DrawButton(btnX, BTN_Y, BTN_W, BTN_H, '', btnColor, '', 'Friends & Room Manager');
-                if (fcmIconImage) { const pad = 4; DrawImageResize(fcmIconImage, btnX + pad, BTN_Y + pad, BTN_W - pad * 2, BTN_H - pad * 2); }
-                MainCanvas.globalAlpha = 1.0;
-            }
+    // 聊天室按鈕與密語頭像掛在 ChatRoomRun（next 之後才畫，蓋在角色／地圖上層）：
+    // 它只在聊天室畫面且沒有開啟對話時執行，不必每幀掛全域 DrawProcess 再判斷畫面；
+    // DrawProcess 的 next 已經清空 hover 佇列，在那之後畫按鈕會讓 tooltip 晚一幀才出現。
+    modApi.hookFunction('ChatRoomRun', 10, (args, next) => {
+        const result = next(args);
+        if (cfg.btnShowChatRoom) {
+            // 高潮鎖定時 BC 不接受聊天以外的點擊：按鈕變淡、沒有懸停效果，點擊也不處理（見 ChatRoomClick）
+            const locked = isOrgasmLocked();
+            drawCanvasButton({
+                rect: chatRoomRect(), color: (panelOpen || panelMini) ? 'Pink' : 'Gray',
+                icon: fcmIconImage, pad: 4, alpha: locked ? 0.35 : 0.75, tooltip: 'Friends & Room Manager', disabled: locked,
+            });
         }
-        // 密語頭像要每幀重畫（在 next() 之後才會蓋在最上層）
-        if (CurrentScreen === 'ChatRoom' && CurrentCharacter === null) _drawWavOnCanvas();
+        // 密語頭像要每幀重畫
+        _drawWavOnCanvas();
+        return result;
     });
 
     modApi.hookFunction('ChatRoomClick', 10, (args, next) => {
-        if (cfg.btnShowChatRoom && MouseIn(chatRoomButtonX(), BTN_Y, BTN_W, BTN_H)) { buildPanel(); togglePanel(); return; }
-        next(args);
+        if (cfg.btnShowChatRoom && !isOrgasmLocked() && MouseIn(...chatRoomRect())) { buildPanel(); togglePanel(); return; }
+        return next(args);
     });
     modApi.hookFunction('ChatRoomLeave', 0, (args, next) => { closePanel(); return next(args); });
 
     // ── Main Hall button ──────────────────────────────────────────
-    const HALL_BTN_X = 1525, HALL_BTN_Y = 25, HALL_BTN_W = 90, HALL_BTN_H = 90;
-    modApi.hookFunction('MainHallRun', 10, (args, next) => {
-        next(args);
-        if (!cfg.btnShowMainHall) return;
-        const btnColor = (panelOpen || panelMini) ? 'Pink' : 'White';
-        DrawButton(HALL_BTN_X, HALL_BTN_Y, HALL_BTN_W, HALL_BTN_H, '', btnColor, '', 'FCM');
-        if (fcmIconImage) {
-            const pad = 8;
-            DrawImageResize(fcmIconImage, HALL_BTN_X + pad, HALL_BTN_Y + pad, HALL_BTN_W - pad * 2, HALL_BTN_H - pad * 2);
+    // 畫在 MainHallDraw（繪製階段）而不是 MainHallRun（邏輯階段，BC 每幀先 Run 再 Draw）。
+    modApi.hookFunction('MainHallDraw', 10, (args, next) => {
+        const result = next(args);
+        if (cfg.btnShowMainHall) {
+            drawCanvasButton({
+                rect: HALL_BUTTON_RECT, color: (panelOpen || panelMini) ? 'Pink' : 'White',
+                icon: fcmIconImage, pad: 8, tooltip: 'FCM',
+            });
         }
+        return result;
     });
     modApi.hookFunction('MainHallClick', 10, (args, next) => {
-        if (cfg.btnShowMainHall && MouseIn(HALL_BTN_X, HALL_BTN_Y, HALL_BTN_W, HALL_BTN_H)) {
+        if (cfg.btnShowMainHall && MouseIn(...HALL_BUTTON_RECT)) {
             buildPanel(); togglePanel(); return;
         }
         return next(args);
