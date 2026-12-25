@@ -23,6 +23,11 @@ function stageTranslations(srcDir, dstDir) {
 mkdirSync(root + 'public', { recursive: true });
 rmSync(root + 'public/Translation/', { recursive: true, force: true });
 stageTranslations('Translation/', 'public/Translation/');
+// 翻譯工具與字庫同目錄（https://awdrrawd.github.io/BC-FCM/Translation/）
+copyFileSync(root + 'Translation/index.html', root + 'public/Translation/index.html');
+// Loader 安裝／自動更新來源（其 @updateURL、@downloadURL 指向這裡）
+copyFileSync(root + 'loader.user.js', root + 'public/loader.user.js');
+console.log('🐈‍⬛ [FCM] Translation/index.html、loader.user.js -> public/');
 
 // 互動式架構圖：隨 Pages 一併發布（https://awdrrawd.github.io/BC-FCM/docs/fcm-architecture.html）
 mkdirSync(root + 'public/docs/', { recursive: true });

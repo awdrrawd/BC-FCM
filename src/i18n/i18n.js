@@ -1,4 +1,5 @@
 import { cfg } from '../core/config.js';
+import { escapeHtml } from '../ui/html.js';
 import './i18n-engine.js';     // 執行共用引擎 IIFE：window.Liko.__Sys_i18n__ / __Sys_L10N__（自帶防重載）
 import './i18n-fallback.js';   // 內建後備字庫（TW+EN）同步註冊，離線／fetch 失敗時可用
 // 結構參考 BC-AFC：i18n-engine.js（共用引擎）＋ i18n-fallback.js（TW+EN 後備）＋ 一國一檔的
@@ -81,9 +82,7 @@ function T(key, ...args) {
 // Translation for insertion into an HTML template. Keep T() raw for canvas,
 // textContent, alerts and network messages; use TH() only at HTML boundaries.
 function TH(key, ...args) {
-    return String(T(key, ...args)).replace(/[&<>"']/g, char => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char]);
+    return escapeHtml(T(key, ...args));
 }
 
 export { T, TH, FCM_LANGS, FCM_LANG_NAMES, FCM_LANG_FLAGS, ensureI18n, ensureLang };

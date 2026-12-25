@@ -2,14 +2,16 @@
 // @name         Liko - FCM
 // @name:zh      Liko的好友與房間管理
 // @namespace    https://github.com/awdrrawd/liko-Plugin-Repository
-// @version      1.0
+// @version      1.1
 // @description  Friends & Room Manager | 好友與房間管理
 // @author       Likolisu
+// @supportURL   https://github.com/awdrrawd/BC-FCM/issues
+// @updateURL    https://awdrrawd.github.io/BC-FCM/loader.user.js
+// @downloadURL  https://awdrrawd.github.io/BC-FCM/loader.user.js
 // @include      /^https:\/\/(www\.)?(bondage(projects\.elementfx|-(europe|asia))\.com|bondageeurope\.com)\/R*/
 // @icon         https://raw.githubusercontent.com/awdrrawd/liko-tool-Image-storage/refs/heads/main/Images/LOGO_2.png
 // @grant        none
 // @run-at       document-end
-// @require      https://cdn.jsdelivr.net/gh/awdrrawd/liko-Plugin-Repository@main/Plugins/expand/bcmodsdk.js
 // ==/UserScript==
 
 // Thin loader: pulls the built FCM bundle from GitHub Pages and lets it run.

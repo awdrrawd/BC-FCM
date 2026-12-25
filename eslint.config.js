@@ -54,6 +54,11 @@ export default [
       // A silent catch must say why (a comment satisfies the rule); otherwise log via warnLimited.
       'no-empty': ['error', { allowEmptyCatch: false }],
       indent: ['error', 4, { SwitchCase: 1 }],
+      // ChatRoomSendLocal 以 HTML 顯示內容，而 T() 不跳脫參數：帶參數時必須改用 TH()。
+      'no-restricted-syntax': ['error', {
+        selector: "CallExpression[callee.name='ChatRoomSendLocal'] > CallExpression.arguments:first-child[callee.name='T'][arguments.length>1]",
+        message: 'ChatRoomSendLocal renders HTML: use TH() when passing arguments.',
+      }],
       'no-cond-assign': 'off',
       'no-extra-boolean-cast': 'off',
     },

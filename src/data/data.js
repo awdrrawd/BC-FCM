@@ -28,20 +28,6 @@ function getSubSet() {
     try { (ChatRoomCharacter || []).forEach(C => { if (C.Ownership && parseInt(C.Ownership.MemberNumber) === parseInt(Player.MemberNumber)) s.add(parseInt(C.MemberNumber)); }); } catch (error) { warnLimited('owned-by-you list read failed', error); }
     return s;
 }
-function getRel(mn) {
-    mn = parseInt(mn); if (!Player || mn === parseInt(Player.MemberNumber)) return 'none';
-    if (Player.Ownership && parseInt(Player.Ownership.MemberNumber) === mn) return 'owner';
-    if (Player.Lovership && Player.Lovership.some(l => parseInt(l.MemberNumber) === mn)) return 'lover';
-    if (parseAFC().some(l => parseInt(l.MemberNumber) === mn)) return 'lover';
-    if (getSubSet().has(mn)) return 'sub';
-    if (Player.FriendNames && Player.FriendNames.has(mn)) return 'friend';
-    const _of = getOnlineFriend(mn);
-    if (_of && _of.Type === 'Friend') return 'friend';
-    if (Player.FriendList && Player.FriendList.includes(mn)) return 'contact';
-    if (Player.WhiteList && Player.WhiteList.includes(mn)) return 'whitelist';
-    if (Player.BlackList && Player.BlackList.includes(mn)) return 'blacklist';
-    return 'none';
-}
 function getAllRels(mn) {
     mn = parseInt(mn); if (!Player || mn === parseInt(Player.MemberNumber)) return ['none'];
     const roles = [];
@@ -57,6 +43,8 @@ function getAllRels(mn) {
     try { if (Player.GhostList && Player.GhostList.includes(mn)) roles.push('ghost'); } catch (error) { warnLimited('ghost list read failed', error); }
     return roles.length ? roles : ['none'];
 }
+// 主要關係＝getAllRels 的第一項（順序即優先序）；幽靈名單不算一種關係。
+function getRel(mn) { return getAllRels(mn).find(role => role !== 'ghost') || 'none'; }
 const REL_ORDER = { owner: 0, lover: 1, sub: 2, friend: 3, contact: 4, whitelist: 5, blacklist: 6, none: 7 };
 
 let showNickname = true;

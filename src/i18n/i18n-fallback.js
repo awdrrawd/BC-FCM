@@ -503,6 +503,9 @@ const FCM_FALLBACK = {
     "chatToggleMax": { TW: "最大化／還原", EN: "Maximize/Restore" },
     "chatChannelWhisper": { TW: "悄悄話", EN: "Whisper" },
     "chatChannelPrivate": { TW: "私信", EN: "Private message" },
+    "chatTranslate": { TW: "翻譯", EN: "Translate" },
+    "chatTranslationLoading": { TW: "翻譯中…", EN: "Translating…" },
+    "chatTranslationFailed": { TW: "翻譯失敗，請點「翻譯」重試。", EN: "Translation failed. Click Translate to try again." },
 };
 import { warnLimited } from '../core/logger.js';
 

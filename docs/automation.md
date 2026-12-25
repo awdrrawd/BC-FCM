@@ -6,11 +6,12 @@
 |---|---|
 | `npm run check:quick` | 專案驗證 + ESLint（commit 前 hook 使用） |
 | `npm run check` | `validate:project` + lint + 單元測試 + 正式建置（含 SVG 檢查） |
-| `npm run test:browser` | Playwright 瀏覽器回歸 |
+| `npm run test:browser` | Playwright 瀏覽器回歸（不含效能測試） |
+| `npm run test:perf` | 大型關係圖效能量測（受機器速度影響，手動執行，不擋 CI） |
 | `npm run check:all` | `check` + `test:browser`（push 前 hook 使用） |
 | `npm run check:bc -- --bc-dir <路徑>` | BC 函式掛鉤追蹤，見 [bc-compat.md](bc-compat.md) |
 
-`npm run validate:project` 檢查：docs 的相對連結、架構圖引用的檔案、`src` 的靜態相對匯入與循環、以及 EN 字典的翻譯缺漏（11 語系的鍵、空字串與 `{0}` 佔位符）與未引用的翻譯鍵（動態前綴自動放行，不維護暫存白名單，見 [translation-review.md](translation-review.md)；外部連結不發網路請求）。這不是完整的 JavaScript 語意或動態依賴分析，仍搭配正式建置。`scripts/i18n.test.mjs` 另檢查非 i18n 模組中寫死的中文字串、靜態翻譯鍵與備援鍵一致；字型正式名稱、語言自稱與品牌不視為漏翻譯。
+`npm run validate:project` 檢查：`src` 的靜態相對匯入與循環、各語系翻譯缺漏（鍵、空字串與 `{0}` 佔位符）；未引用的翻譯鍵只顯示警告（動態前綴自動放行，見 [translation-review.md](translation-review.md)）。這不是完整的 JavaScript 語意或動態依賴分析，仍搭配正式建置。`scripts/i18n.test.mjs` 另檢查非 i18n 模組中寫死的中文字串與靜態翻譯鍵。`ChatRoomSendLocal` 傳參數時必須用 `TH()`，由 ESLint 檢查。
 
 ## 本機 Git hooks
 

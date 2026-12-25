@@ -1,3 +1,4 @@
+import { escapeHtml as esc } from '../../../ui/html.js';
 // Right-click / long-press menu for the member rows in the CHAT list.
 // Items: chat, pin/unpin, assign to group (inline list), go to room, cancel.
 const ROOM_POLL_MS = 600;
@@ -52,7 +53,6 @@ function createChatMemberMenu({
         const box = q('[data-member-groups]');
         if (!box || target === null) return;
         const assigned = new Set(getMemberGroups(target));
-        const esc = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
         box.innerHTML = getGroups().map(([id, label]) => `<button data-member-group="${esc(id)}">${assigned.has(id) ? '✓ ' : ''}${esc(label)}</button>`).join('')
             + `<button data-member-group-new>＋ ${esc(text('chatNewGroup'))}</button>`;
         box.querySelectorAll('[data-member-group]').forEach(button => { button.onclick = () => { const member = target; hide(); if (member) { toggleGroup(member, button.dataset.memberGroup); refreshList(); } }; });

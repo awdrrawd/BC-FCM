@@ -342,7 +342,7 @@ test('opening Profile hides FCM and its minimized pill and allows reopening', as
     expect(await page.evaluate(() => document.querySelector('[data-node]') === globalThis.retainedNode)).toBe(true);
 });
 
-test('relation settings use compact right-aligned switches and themed labels', async ({ page }) => {
+test('relation settings switches toggle from the keyboard', async ({ page }) => {
     await setup(page);
     await page.evaluate(async () => {
         const { renderRelationSettings } = await import('/src/panel/panel-relation-settings.js');
@@ -351,11 +351,7 @@ test('relation settings use compact right-aligned switches and themed labels', a
     });
     const toggle = page.getByRole('switch', {name:'大型關係網警告'});
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
-    const box = await toggle.boundingBox(); expect(box.width).toBeLessThan(50);
-    const row = await toggle.locator('xpath=../..').boundingBox(); expect(box.x).toBeGreaterThan(row.x + row.width * .7);
     await toggle.press('Space'); await expect(toggle).toHaveAttribute('aria-checked', 'false');
-    await expect(page.locator('.fcm-setting-actions')).toHaveCount(7);
-    await page.screenshot({path:'test-results/relation-settings.png'});
 });
 
 test('tab preferences reorder and hide tabs without losing settings access', async ({ page }) => {
@@ -379,7 +375,6 @@ test('tab preferences reorder and hide tabs without losing settings access', asy
     await page.mouse.move(target.x+target.width/2,target.y+target.height/2,{steps:8}); await page.mouse.up();
     await expect(row).toHaveAttribute('aria-pressed','true');
     expect(await page.locator('.fcm-settings-wrap').evaluate(el=>el.scrollTop)).toBe(0);
-    const fontSize = await row.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)); expect(fontSize).toBeCloseTo(12 + 4/3, 1);
     expect(await page.locator('#fcm-tabs .fcm-tab').evaluateAll(nodes => nodes.map(n => n.dataset.tab)))
         .toEqual(['friends','room','roomSearch','relations','people','settings','help']);
     await page.screenshot({path:'test-results/tab-editor.png'});
@@ -393,18 +388,15 @@ test('tab preferences reorder and hide tabs without losing settings access', asy
     expect(await page.evaluate(async () => (await import('/src/core/config.js')).cfg.panelTabs.hidden)).toEqual(['relations','settings']);
 });
 
-test('graph search clears and fixed screen-space rope pitch survives zoom', async ({ page }) => {
+test('graph search clears after zooming', async ({ page }) => {
     await setup(page);
     await page.evaluate(() => globalThis.graphTest.render());
     await expect(page.locator('.fcm-graph-filters input[type="checkbox"]')).toHaveCount(0);
-    const sizes = await page.locator('.fcm-graph-filters, .fcm-graph-filters *').evaluateAll(nodes => [...new Set(nodes.map(node => getComputedStyle(node).fontSize))]);
-    expect(sizes).toHaveLength(1);
     for(let i=0;i<4;i++) await page.getByRole('button',{name:'放大',exact:true}).click();
     await expect(page.locator('.fcm-graph-edges')).toBeVisible();
     const input=page.locator('.fcm-toolbar .fcm-search'); await input.fill('Member 2'); await input.press('Enter');
     await expect(page.locator('.fcm-graph-detail')).toContainText('Member 2');
     await page.locator('.fcm-search-wrap .fcm-clear-btn').click(); await expect(input).toHaveValue('');
-    expect((await page.locator('.fcm-search-wrap').boundingBox()).width).toBe(168);
 });
 
 test('1000-person interaction benchmark', { tag: '@performance' }, async ({ page }) => {

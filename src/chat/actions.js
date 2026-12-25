@@ -5,6 +5,7 @@ import { sendBcxAwareBeep } from '../communication/bcx-compat.js';
 import { warnLimited } from '../core/logger.js';
 import { closeDialog, createDialogHost } from '../ui/dialog.js';
 import { openProfile } from '../api/public-api.js';
+import { fetchRoomFull } from '../panel/panel-rooms-data.js';
 
 function roomOp(mn, action) {
     if (!amAdmin()) return;
@@ -387,6 +388,15 @@ function showRoomJoinConfirm(info, infoPromise) {
     host.mount(); setTimeout(() => okBtn.focus(), 50);
 }
 
+// 只知道房名時的加入流程（好友頁、CHAT 共用）：立即開框，背景查詢完整資料後補上；
+// 查不到（私人房不在搜尋結果等）則退回 fallback 內已知的資訊。
+function showRoomJoinByName(fallback, space) {
+    const lookup = fetchRoomFull(fallback.room, space)
+        .then(full => full ? roomInfoFromResult(full) : fallback)
+        .catch(error => { warnLimited('room lookup failed', error); return fallback; });
+    showRoomJoinConfirm({ room: fallback.room, priv: fallback.priv }, lookup);
+}
+
 function _roomShareInfoFromEntry(entry) {
     return {
         room: entry.Room,
@@ -506,4 +516,4 @@ function makeIdCell(mn) {
 }
 
 export { roomOp, doView, doBeep, doWhisper, doAddFriend, doToggleList, doRemoveFriend, showConfirm, makeIdCell,
-    showAddFriendConfirm, shareRoomToChat, showRoomJoinConfirm, roomInfoFromResult, handleIncomingFriendReq, handleIncomingRoomShare, showIncomingRoomInvite, FRIENDREQ_MSG, ROOMSHARE_TAG };
+    showAddFriendConfirm, shareRoomToChat, showRoomJoinConfirm, showRoomJoinByName, roomInfoFromResult, handleIncomingFriendReq, handleIncomingRoomShare, showIncomingRoomInvite, FRIENDREQ_MSG, ROOMSHARE_TAG };

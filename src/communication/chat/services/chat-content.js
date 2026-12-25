@@ -1,16 +1,10 @@
 import { TH } from '../../../i18n/i18n.js';
 import { imageOriginTrusted } from '../../image-trust.js';
+import { escapeHtml as esc } from '../../../ui/html.js';
 
 const CHAT_IMAGE_EXT = /\.(?:png|jpe?g|gif|webp|bmp|avif|apng|jfif|svg|ico)$/iu;
 const BALLOON_PREVIEW_MAX_CHARS = 80;
 
-const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-
-// Safe for text nodes AND quoted attribute values. (The previous textContent ->
-// innerHTML round-trip left " and ' untouched, allowing attribute injection.)
-function esc(value) {
-    return String(value ?? '').replace(/[&<>"']/g, char => HTML_ESCAPES[char]);
-}
 
 function cleanMessage(value) {
     let text = String(value ?? '');

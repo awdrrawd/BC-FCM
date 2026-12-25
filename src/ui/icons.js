@@ -10,11 +10,10 @@ export { default as DOWNLOAD_ICON } from '../../assets/icons/download.svg?raw';
 export { default as TRASH_ICON } from '../../assets/icons/trash.svg?raw';
 // 版面切換沿用同一圖示，由面板狀態以 CSS 翻轉方向。
 export { default as LAYOUT_ICON } from '../../assets/icons/split.svg?raw';
-export { default as ROOM_INVITE_ICON } from '../../assets/icons/invite.svg?raw';
 export { default as EDIT_ICON } from '../../assets/icons/edit.svg?raw';
 export { default as SETTINGS_ICON } from '../../assets/icons/settings.svg?raw';
 export { default as SUMMON_ICON } from '../../assets/icons/summon.svg?raw';
-export { default as INVITE_ICON } from '../../assets/icons/invite-action.svg?raw';
+export { default as INVITE_ICON } from '../../assets/icons/invite.svg?raw';
 export { default as WATER_ICON } from '../../assets/icons/water.svg?raw';
 export { default as FOLDER_ICON } from '../../assets/icons/folder.svg?raw';
 export { default as MAXIMIZE_ICON } from '../../assets/icons/maximize.svg?raw';

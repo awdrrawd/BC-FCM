@@ -73,11 +73,6 @@ test('chat capability: relation partners get beep while online, strangers and on
     assert.equal(service.isOnline(ONE_WAY), false);
 }));
 
-test('regression: friend-list-only check hides relation partners (the old behaviour)', () => withWorld(() => {
-    const service = contactService(data.isFriendOf);
-    assert.equal(service.capability(LOVER), 'none');
-}));
-
 test('room state: relation partners are not shown as "not a friend" and keep summon/chat available', () => withWorld(() => {
     const state = createChatRoomStateService({
         getRoomInfo: () => null, inRoom: () => false, isFriend: data.isBeepContact, isOnline: member => !!data.getOnlineFriend(member),

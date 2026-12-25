@@ -22,5 +22,5 @@
 
 - 文件只描述**現況**；已完成的修補不留流水帳，待驗證項目放 `verification.md`，完成即刪。
 - 資料庫 schema 與公開 API 的變更先討論；公開 API 以 `apiVersion` 區分。
-- `npm run validate:project` 會檢查本資料夾的相對連結與 `fcm-architecture.html` 內列出的檔案路徑；刪除或改名文件、模組前先執行它。
+- 刪除或改名文件、模組時，請一併更新連結與 `fcm-architecture.html` 內的檔案路徑（不再由 CI 檢查）。
 - 修改後：`npm run check`，涉及介面再執行 `npm run test:browser`。

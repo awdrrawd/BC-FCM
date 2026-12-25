@@ -2,14 +2,14 @@ import { markSeen } from '../data/profile-seen.js';
 import { processChatMedia } from './chat/controllers/chat-media.js';
 import { cfg, saveCfg, isMobile } from '../core/config.js';
 import { getDisplayName as getSharedDisplayName, getRoomInfo, inRoomFn, getOnlineFriend, requestOnlineFriends, buildFriendList, getAllRels, isFav, toggleFav, isBeepContact } from '../data/data.js';
-import { getCachedRoomInfo, queryRoomInfo, fetchRoomFull } from '../panel/panel-rooms-data.js';
+import { getCachedRoomInfo, queryRoomInfo } from '../panel/panel-rooms-data.js';
 import { PDB, _pc, Snapshot, loadAvatarFromBundle, syncRoomAvatar } from '../data/profile-db.js';
 import { ChatStore, OfflineQueue } from './chat/data/index.js';
 import { T, TH } from '../i18n/i18n.js';
 import { chatFontFamily } from './chat-font.js';
 import { installDragScroll } from '../ui/drag-scroll.js';
 import { themeColors } from '../core/themes.js';
-import { showAddFriendConfirm, showRoomJoinConfirm, showIncomingRoomInvite, roomInfoFromResult } from '../chat/actions.js';
+import { showAddFriendConfirm, showRoomJoinConfirm, showRoomJoinByName, showIncomingRoomInvite } from '../chat/actions.js';
 import { canSendBcxWhisper, sendBcxAwareBeep, sendBcxAwareWhisper } from './bcx-compat.js';
 import { warnLimited } from '../core/logger.js';
 import { initChatAudio, playNotificationSound } from './chat-audio.js';
@@ -280,8 +280,7 @@ const memberMenu = createChatMemberMenu({
             room: info.name, creator: cached?.Creator || '', count: cached?.MemberCount ?? info.memberCount ?? null,
             limit: cached?.MemberLimit ?? info.memberLimit ?? null, desc: cached?.Description || '', priv: !!info.isPrivate, type: '',
         };
-        const lookup = fetchRoomFull(info.name, space).then(full => (full ? roomInfoFromResult(full) : fallback)).catch(error => { warnLimited('room lookup failed', error); return fallback; });
-        showRoomJoinConfirm({ room: info.name, priv: !!info.isPrivate }, lookup);
+        showRoomJoinByName(fallback, space);
     },
 });
 const memberSelection = createChatMemberSelection({

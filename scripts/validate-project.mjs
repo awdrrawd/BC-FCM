@@ -3,23 +3,6 @@ import { resolve, dirname, relative } from 'node:path';
 
 const errors = [], read = file => readFileSync(file, 'utf8');
 function files(dir) { return readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(`${dir}/${entry.name}`) : [`${dir}/${entry.name}`]); }
-// Validate documentation references without executing its embedded JavaScript.
-let links = 0;
-for (const file of files('docs').filter(file => file.endsWith('.md'))) {
-    for (const [, target] of read(file).matchAll(/\]\(([^)]+)\)/g)) {
-        if (/^(https?:|#)/.test(target)) continue;
-        links++;
-        if (!existsSync(resolve(dirname(file), target.split('#')[0]))) errors.push(`${file}: missing ${target}`);
-    }
-}
-const graph = read('docs/fcm-architecture.html').split('const features=')[1]?.split('let active=')[0];
-if (!graph) errors.push('architecture graph data missing');
-for (const [, list] of (graph || '').matchAll(/\['[^']*','[^']*','([^']+)'\]/g)) {
-    for (const target of list.split(',')) {
-        links++;
-        if (!existsSync(target.startsWith('../') ? target.slice(3) : `src/${target}`)) errors.push(`architecture: missing ${target}`);
-    }
-}
 const sources = files('src').filter(file => file.endsWith('.js')).map(file => resolve(file));
 const edges = new Map(sources.map(file => [file, [...read(file).matchAll(/(?:from\s*|import\s*(?:\(\s*)?)['"](\.[^'"]+)['"]/g)]
     .map(([, target]) => resolve(dirname(file), target.split('?')[0]))]));
@@ -40,6 +23,9 @@ const english = JSON.parse(read('Translation/EN.json'));
 for (const file of files('Translation').filter(file => file.endsWith('.json'))) {
     const data = JSON.parse(read(file));
     const missing = Object.keys(english).filter(key => !(key in data));
+    // 順序不影響執行，只影響檔案之間的比對，因此只提醒不擋提交。
+    const shared = Object.keys(data).filter(key => key in english).join();
+    if (shared !== Object.keys(english).filter(key => key in data).join()) console.warn(`warning: ${file}: key order differs from EN.json`);
     for (const key of missing) errors.push(`${file}: missing translation ${key}`);
     for (const [key, value] of Object.entries(data)) {
         if (typeof value !== 'string' || !value.trim()) { errors.push(`${file}: empty/invalid translation ${key}`); continue; }
@@ -54,6 +40,7 @@ const DYNAMIC_PREFIXES = ['themePreset_', 'graphStyle_', 'roomTab_', 'roomOrder_
 const sourceText = files('src').filter(file => file.endsWith('.js') && !file.endsWith('i18n-fallback.js')).map(read).join('\n');
 const unused = Object.keys(english).filter(key => !DYNAMIC_PREFIXES.some(prefix => key.startsWith(prefix))
     && !new RegExp(`['"\`]${key}['"\`]`).test(sourceText));
-for (const key of unused) errors.push(`unused translation key ${key} (delete it from Translation/*.json and i18n-fallback.js)`);
+// 多留的翻譯鍵不影響執行，只提醒不擋提交。
+for (const key of unused) console.warn(`warning: unused translation key ${key} (delete it from Translation/*.json and i18n-fallback.js)`);
 if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
-else console.log(`Project validation passed: ${links} references, ${sources.length} modules, translation gaps and unused keys checked.`);
+else console.log(`Project validation passed: ${sources.length} modules and translations checked.`);

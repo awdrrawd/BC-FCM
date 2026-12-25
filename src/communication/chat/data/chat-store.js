@@ -62,6 +62,10 @@ const ChatStore = {
         });
         try { return await this.opening; } finally { this.opening = null; }
     },
+    visibleSorted(rows, ownerMemberNumber) {
+        return (rows || []).filter(message => this.isMessageVisible(message) && Number(message.ownerMemberNumber) === ownerMemberNumber)
+            .sort((a, b) => Number(a.timestamp) - Number(b.timestamp));
+    },
     async put(message) {
         const ownerMemberNumber = accountNumber();
         if (!ownerMemberNumber) return false;
@@ -82,7 +86,7 @@ const ChatStore = {
         return new Promise(resolve => {
             try {
                 const req = this.db.transaction('messages', 'readonly').objectStore('messages').getAll();
-                req.onsuccess = () => resolve((req.result || []).filter(message => this.isMessageVisible(message) && Number(message.ownerMemberNumber) === ownerMemberNumber).sort((a, b) => a.timestamp - b.timestamp));
+                req.onsuccess = () => resolve(this.visibleSorted(req.result, ownerMemberNumber));
                 req.onerror = () => { warnLimited('chat history read failed', req.error); resolve([]); };
             } catch (error) { warnLimited('chat history read failed', error); resolve([]); }
         });
@@ -158,7 +162,7 @@ const ChatStore = {
             try {
                 const index = this.db.transaction('messages', 'readonly').objectStore('messages').index('memberNumber');
                 const req = index.getAll(target);
-                req.onsuccess = () => resolve((req.result || []).filter(message => this.isMessageVisible(message) && Number(message.ownerMemberNumber) === ownerMemberNumber).sort((a, b) => Number(a.timestamp) - Number(b.timestamp)));
+                req.onsuccess = () => resolve(this.visibleSorted(req.result, ownerMemberNumber));
                 req.onerror = () => { warnLimited('member chat history read failed', req.error); resolve([]); };
             } catch (error) { warnLimited('member chat history read failed', error); resolve([]); }
         });

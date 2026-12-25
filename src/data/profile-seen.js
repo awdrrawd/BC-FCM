@@ -10,17 +10,17 @@ function markSeen(character, profile) {
     return character;
 }
 
-// WCE 或 LCE 的個資功能啟用中 → 它們會顯示同一行字。
-function externalSeenDrawn() {
+// WCE 或 LCE 的個資功能啟用中 → 它們會自己保存 Profile、也會顯示同一行字。
+function externalProfilesEnabled() {
     try {
         if (globalThis.FBC_VERSION && typeof globalThis.fbcSettingValue === 'function'
             && globalThis.fbcSettingValue('pastProfiles') === true) return true;
-    } catch (error) { warnLimited('WCE/FBC last-seen probe failed', error); }
+    } catch (error) { warnLimited('WCE/FBC pastProfiles probe failed', error); }
     try {
         const lce = window.Liko?.LCE;
         if (typeof lce?.pastProfiles?.get === 'function' && lce.getFeature?.('pastProfiles') === true) return true;
-    } catch (error) { warnLimited('LCE last-seen probe failed', error); }
+    } catch (error) { warnLimited('LCE pastProfiles probe failed', error); }
     return false;
 }
 
-export { markSeen, externalSeenDrawn };
+export { markSeen, externalProfilesEnabled };

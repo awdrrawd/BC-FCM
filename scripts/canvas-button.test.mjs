@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HALL_BUTTON_RECT, isOrgasmLocked, chatRoomSplitX, chatRoomButtonRect, drawCanvasButton } from '../src/ui/canvas-button.js';
+import { isOrgasmLocked, chatRoomSplitX, chatRoomButtonRect, drawCanvasButton } from '../src/ui/canvas-button.js';
 
 const BTN = { y: 455, w: 45, h: 45 };
 
@@ -17,10 +17,6 @@ test('chat room button hugs the left side of the split line', () => {
     assert.deepEqual(chatRoomButtonRect(BTN, 1500), [1455, 455, 45, 45]);
     assert.deepEqual(chatRoomButtonRect(BTN, 2000), [1955, 455, 45, 45]);  // chat hidden
     assert.equal(chatRoomButtonRect(BTN, 10)[0], 0);                       // never off-canvas
-});
-
-test('hall button sits in the free slot left of the native first row', () => {
-    assert.deepEqual([...HALL_BUTTON_RECT], [1525, 25, 90, 90]);
 });
 
 test('drawCanvasButton restores globalAlpha even if drawing throws', () => {

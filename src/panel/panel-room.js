@@ -1,4 +1,5 @@
 import { withPanelLoading } from './panel-loading.js';
+import { appendHeaderCells } from '../ui/table-head.js';
 import { CAMERA_ICON } from '../ui/icons.js';
 import { cfg } from '../core/config.js';
 import { T } from '../i18n/i18n.js';
@@ -135,9 +136,7 @@ async function renderRoom(container) {
     //  四個子頁（房內人員／管理員／白名單／黑名單）名稱欄寬度一致，避免切換子頁時整表位移。
     // 動作欄不設 min-width：改由內容（查看／私訊，房內人員多一顆悄悄話）決定，避免預留過大空白。
     // table-layout:fixed → 每欄鎖死寬度（不隨子頁/內容變動、總和 ≤ 面板寬）。動作欄放最寬（房內人員多一顆悄悄話）。
-    [['', 'width:46px'], [T('colName'), 'width:150px', 'fcm-th-left'], [T('colId'), 'width:64px'], [T('colRel'), 'width:68px'], [T('colPerm'), 'width:74px'], [T('colOps'), 'width:138px'], [T('colManage'), 'width:205px']].forEach(([text, style, cls]) => {
-        const th = document.createElement('th'); th.textContent = text; if (style) th.style.cssText = style; if (cls) th.className = cls; thRow.appendChild(th);
-    });
+    appendHeaderCells(thRow, [['', 'width:46px'], [T('colName'), 'width:150px', 'fcm-th-left'], [T('colId'), 'width:64px'], [T('colRel'), 'width:68px'], [T('colPerm'), 'width:74px'], [T('colOps'), 'width:138px'], [T('colManage'), 'width:205px']]);
     const thMgmt = document.createElement('th'); thMgmt.textContent = isAdmin ? T('colMgmt') : T('colMgmtNoPerm'); thMgmt.className = isAdmin ? 'fcm-th-mgmt' : 'fcm-th-mgmt-off'; thMgmt.style.cssText = 'width:206px;'; thRow.appendChild(thMgmt);
     // 分享欄（房管之後，最後一欄）；house 一定在房間內，故恆可分享
     const thShare = document.createElement('th'); thShare.textContent = T('colShare'); thShare.style.cssText = 'width:58px;'; thRow.appendChild(thShare);

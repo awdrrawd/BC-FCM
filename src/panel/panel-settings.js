@@ -1,10 +1,11 @@
 import { renderTabSettings } from './panel-tab-settings.js';
+import { externalProfilesEnabled } from '../data/profile-seen.js';
 import { renderRelationSettings } from './panel-relation-settings.js';
 import { CAMERA_ICON } from '../ui/icons.js';
 import { cfg, saveCfg, THEME_DEFAULTS } from '../core/config.js';
-import { T, FCM_LANGS, FCM_LANG_NAMES, FCM_LANG_FLAGS, ensureI18n } from '../i18n/i18n.js';
+import { T, TH, FCM_LANGS, FCM_LANG_NAMES, FCM_LANG_FLAGS, ensureI18n } from '../i18n/i18n.js';
 import { applyTheme } from './styles.js';
-import { PDB, _pc, Snapshot, detectWCESave, setAvStatusEl, ensureOwnAvatarSnapshot, updateOwnAvatarSnapshot, updateOwnAvatarProfile } from '../data/profile-db.js';
+import { PDB, _pc, Snapshot, setAvStatusEl, ensureOwnAvatarSnapshot, updateOwnAvatarSnapshot, updateOwnAvatarProfile } from '../data/profile-db.js';
 import { buildFriendList } from '../data/data.js';
 import { mkBtn, mkToggle, refreshSnapshotsForList } from './panel-widgets.js';
 import { exportProfiles, importProfiles } from './panel-people.js';
@@ -292,7 +293,7 @@ function renderSettings(container) {
     const smInfo = document.createElement('div'); smInfo.style.flex = '1'; smInfo.style.display = 'flex'; smInfo.style.alignItems = 'center'; smInfo.style.flexWrap = 'wrap'; smInfo.style.gap = '6px';
     const smLbl = document.createElement('div'); smLbl.className = 'fcm-set-label'; smLbl.textContent = T('saveModeLabel'); smInfo.appendChild(smLbl);
     const wceTag = document.createElement('span'); wceTag.style.display = 'none';
-    detectWCESave().then(wceOn => { if (wceOn) { wceTag.className = 'fcm-wce-tag fcm-wce-tag-yes'; wceTag.textContent = T('wceTagDetected'); wceTag.style.display = 'inline-block'; } });
+    if (externalProfilesEnabled()) { wceTag.className = 'fcm-wce-tag fcm-wce-tag-yes'; wceTag.textContent = T('wceTagDetected'); wceTag.style.display = 'inline-block'; }
     smInfo.appendChild(wceTag);
     const smSel = document.createElement('select'); smSel.className = 'fcm-sel'; smSel.style.flexShrink = '0';
     [['off', T('saveModeOff')], ['name', T('saveModeName')], ['avatar', T('saveModeAvatar')], ['full', T('saveModeFull')]].forEach(([v, l]) => {
@@ -317,7 +318,7 @@ function renderSettings(container) {
     }
     exportRow.appendChild(mkActionBtn(T('exportProfiles'), T('exportNote'), 'fcm-btn-blue', async () => {
         const n = await exportProfiles();
-        if (n > 0) ChatRoomSendLocal(T('exportDone', n), 5000);
+        if (n > 0) ChatRoomSendLocal(TH('exportDone', n), 5000);
     }));
     exportRow.appendChild(mkActionBtn(T('importProfiles'), T('importNote'), 'fcm-btn-green', () => {
         if (document.querySelector('#fcm-profile-import-progress[aria-busy="true"]')) return;
