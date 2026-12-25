@@ -237,7 +237,7 @@
     'use strict';
 
     // 與本頁同目錄的字庫檔；遊戲內新增語言時（src/i18n/i18n.js 的 T_LANGS）這裡一併加上。
-    const FCM_LANGUAGES = ['EN', 'TW', 'CN', 'JA', 'KO', 'DE', 'FR', 'ES', 'VI', 'RU', 'UA'];
+    const FCM_LANGUAGES = ['EN', 'TW', 'CN', 'JA', 'KO', 'DE', 'FR', 'ES', 'RU', 'UA', 'VI'];
     const LANGUAGE_CATALOG = [
       ['EN','English'], ['TW','繁體中文'], ['CN','简体中文'], ['JA','日本語'], ['KO','한국어'],
       ['DE','Deutsch'], ['FR','Français'], ['ES','Español'], ['PT','Português'], ['RU','Русский'],
@@ -320,6 +320,8 @@
     function setStatus(message, kind = '') {
       delete els.status.dataset.statusKey;
       delete els.status.dataset.statusVars;
+      // 一併移除靜態標記，否則切換介面語言時錯誤訊息會被蓋回「尚未載入」。
+      els.status.removeAttribute('data-ui');
       els.status.textContent = message;
       els.status.className = `status ${kind}`.trim();
     }
