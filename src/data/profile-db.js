@@ -498,18 +498,6 @@ async function updateOwnAvatarProfile(mode, avatarUrl = '') {
 const _avQueue = []; let _avBusy = false;
 let _avStatusEl = null;
 
-async function detectWCESave() {
-    try {
-        if (globalThis.FBC_VERSION && typeof globalThis.fbcSettingValue === 'function'
-                && globalThis.fbcSettingValue('pastProfiles') === true) return true;
-    } catch (error) { warnLimited('WCE/FBC pastProfiles probe failed', error); }
-    try {
-        const lce = window.Liko?.LCE;
-        if (typeof lce?.pastProfiles?.get === 'function' && lce.getFeature?.('pastProfiles') === true) return true;
-    } catch (error) { warnLimited('LCE pastProfiles probe failed', error); }
-    return false;
-}
-
 async function _processAvQueue() {
     if (_avBusy || _avQueue.length === 0) return;
     _avBusy = true;
@@ -517,10 +505,12 @@ async function _processAvQueue() {
     while (_avQueue.length > 0) {
         const { mn, profile, onDone } = _avQueue.shift();
         updateStatus();
-        const alreadyCached = await Snapshot.get(mn);
-        if (alreadyCached) { onDone(alreadyCached); continue; }
-        const url = await loadAvatarFromBundle(mn, profile);
-        onDone(url);
+        // 單一項目失敗不可讓佇列停在「忙碌中」，否則之後的頭像都不會再載入。
+        try {
+            const alreadyCached = await Snapshot.get(mn);
+            if (alreadyCached) { onDone(alreadyCached); continue; }
+            onDone(await loadAvatarFromBundle(mn, profile));
+        } catch (error) { warnLimited(`avatar queue item failed (${mn})`, error); }
         await new Promise(r => setTimeout(r, 80));
     }
     _avBusy = false;
@@ -575,4 +565,4 @@ function _captureSnapshotDelayed(C) {
 }
 function setAvStatusEl(v) { _avStatusEl = v; }
 
-export { PDB, _pc, Snapshot, detectWCESave, _avQueue, _avBusy, setAvStatusEl, _processAvQueue, loadAvatarFromBundle, _captureSnapshotDelayed, syncRoomAvatar, ensureOwnAvatarSnapshot, updateOwnAvatarSnapshot, updateOwnAvatarProfile };
+export { PDB, _pc, Snapshot, _avQueue, _avBusy, setAvStatusEl, _processAvQueue, loadAvatarFromBundle, _captureSnapshotDelayed, syncRoomAvatar, ensureOwnAvatarSnapshot, updateOwnAvatarSnapshot, updateOwnAvatarProfile };

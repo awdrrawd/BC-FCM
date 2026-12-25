@@ -32,6 +32,15 @@ function setAvatarLoading(mn, loading, element = null) {
     });
 }
 
+// 佇列完成時重新查一次節點：排隊期間面板可能已重繪。
+function _queueAvatar(mn, profile) {
+    _avQueue.push({ mn, profile, onDone: url => {
+        const el = _panel()?.querySelector(`.fcm-av[data-mn="${mn}"]`);
+        if (url) setAvatarImage(el, url);
+        setAvatarLoading(mn, false, el);
+    }});
+}
+
 function makeAvEl(mn, snapshotUrl) {
     mn = parseInt(mn);
     const el = document.createElement('div'); el.className = 'fcm-av'; el.dataset.mn = mn;
@@ -59,11 +68,7 @@ function makeAvEl(mn, snapshotUrl) {
             const profile = _pc[mn];
             if (_avQueue.some(item => item.mn === mn)) return;
             setAvatarLoading(mn, true, el);
-            _avQueue.push({ mn, profile, onDone: url => {
-                const t = _panel()?.querySelector(`.fcm-av[data-mn="${mn}"]`);
-                if (url) setAvatarImage(t, url);
-                setAvatarLoading(mn, false, t);
-            }});
+            _queueAvatar(mn, profile);
             if (!_avBusy) _processAvQueue();
         })();
     }
@@ -254,11 +259,7 @@ async function _autoQueueVisible(mns) {
         if (_avQueue.some(q => q.mn === mn)) continue;
         const current = _panel()?.querySelector(`.fcm-av[data-mn="${mn}"]`);
         setAvatarLoading(mn, true, current);
-        _avQueue.push({ mn, profile, onDone: url => {
-            const el = _panel()?.querySelector(`.fcm-av[data-mn="${mn}"]`);
-            if (url) setAvatarImage(el, url);
-            setAvatarLoading(mn, false, el);
-        }});
+        _queueAvatar(mn, profile);
         queued++;
     }
     if (queued > 0) { if (!_avBusy) _processAvQueue(); }

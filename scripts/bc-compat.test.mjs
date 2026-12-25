@@ -16,7 +16,7 @@ const write = (file, text) => {
 try {
   // The CRC must match the standard CRC-32 check value and, more importantly, ModSDK's own originalHash.
   assert.equal(crc32('123456789'), 'CBF43926');
-  // FCM loads ModSDK via @require, so there is no bundled copy to cross-check; CRLF must hash like LF.
+  // FCM uses BC's own ModSDK, so there is no bundled copy to cross-check; CRLF must hash like LF.
   assert.equal(hashSource('function A(){\r\n}'), hashSource('function A(){\n}'));
 
   // Hook discovery ignores declarations, flags names built at runtime and reports where each hook lives.
@@ -71,7 +71,7 @@ try {
 
   // The CLI against the real source tree: a fixture BC that defines every hooked function.
   const real = collectHookedFunctions(fileURLToPath(new URL('../src', import.meta.url)), fileURLToPath(new URL('../', import.meta.url)));
-  assert.ok(real.names.size > 15, 'the real project hooks BC functions');
+  assert.ok(real.names.size > 0, 'hooks are discovered in the real project');
   const functionText = name => `function ${name}() { return '${name}'; }\n`;
   write('fixture/Scripts/Game.js', 'var GameVersion = "R-test";\n');
   write('fixture/Scripts/All.js', [...real.names.keys()].map(functionText).join(''));

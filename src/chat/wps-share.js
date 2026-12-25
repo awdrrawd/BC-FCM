@@ -2,6 +2,7 @@ import { PDB } from '../data/profile-db.js';
 import { T, TH } from '../i18n/i18n.js';
 import { warnLimited } from '../core/logger.js';
 import { markSeen } from '../data/profile-seen.js';
+import { escapeHtml } from '../ui/html.js';
 import { PROFILE_SHARE_PREFIX, buildShareMessages, chunkSizeFor, createShareAssembler } from './wps-protocol.js';
 // PROFILESHARE 收發（協定細節與接收端安全限制在 wps-protocol.js）。
 // 接收優先序：FCM > LCE > 獨立 WPS；FCM 載入時，其他兩者會讓出接收。
@@ -22,13 +23,6 @@ function wpsSender(data) {
 
 function isProfileShareMessage(data) {
     return !!data?.Content && data.Content.startsWith(PROFILE_SHARE_PREFIX);
-}
-
-// ChatRoomSendLocal 以 HTML 顯示內容：來自對方的名稱一律跳脫。
-function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, char => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    })[char]);
 }
 
 function pruneWpsCache(now = Date.now()) {
@@ -72,6 +66,7 @@ function sendShareChunks(contents) {
     });
 }
 
+// ChatRoomSendLocal 以 HTML 顯示內容：來自對方的名稱一律跳脫。
 function localNotice(text) {
     ChatRoomSendLocal(escapeHtml(text), 0);
 }
@@ -132,7 +127,9 @@ function wpsHandleMessage(data) {
         const openButton = `<span class="fcmShareOpen" data-key="${cacheId}:${p.memberNumber}" style="color:#885CB0;cursor:pointer;user-select:none;">${TH('shareOpen')}</span>`;
         const seenDate = new Date(p.seen);
         const seenText = `${seenDate.getFullYear()}/${seenDate.getMonth() + 1}/${seenDate.getDate()}`;
-        ChatRoomSendLocal(T('shareRecvMsg', escapeHtml(fromName), `${openButton} ${escapeHtml(displayName)} (${p.memberNumber})`, seenText), 0);
+        // T() 刻意不換成 TH()：第二個參數含「開啟」按鈕的 HTML，各參數已個別跳脫。
+        const notice = T('shareRecvMsg', escapeHtml(fromName), `${openButton} ${escapeHtml(displayName)} (${p.memberNumber})`, seenText);
+        ChatRoomSendLocal(notice, 0);
         // 收到就保存（與 LCE、獨立 WPS 一致），不必點「開啟」；只有比本機新的才會覆蓋。
         void PDB.receiveShared(p);
     } catch (e) { warnLimited('WPS parse error', e); }

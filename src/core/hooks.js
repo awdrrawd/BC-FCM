@@ -2,7 +2,7 @@ import { modApi, cfg, MOD_VER, BTN_Y, BTN_W, BTN_H } from './config.js';
 import { FCM_ICON_SVG, fcmIconImage } from '../ui/fcm-icon.js';
 import { SEARCH_ICON } from '../ui/icons.js';
 import { HALL_BUTTON_RECT, isOrgasmLocked, chatRoomSplitX, chatRoomButtonRect, drawCanvasButton } from '../ui/canvas-button.js';
-import { T } from '../i18n/i18n.js';
+import { T, TH } from '../i18n/i18n.js';
 import { setOnlineFriends } from '../data/data.js';
 import { PDB, syncRoomAvatar } from '../data/profile-db.js';
 import { notifyPanelChange, panelOpen, panelMini, buildPanel, togglePanel, closePanel, openPanel, openPeopleSearch } from '../panel/panel.js';
@@ -12,7 +12,7 @@ import { handleIncomingFriendReq, handleIncomingRoomShare, FRIENDREQ_MSG, ROOMSH
 import { handleIncomingBeep, handleIncomingBeepDisplay, handleIncomingPrivateChat, handleIncomingChatMessageId, handleIncomingChatTag, handleIncomingFriendRequestNotice, handleIncomingWhisper, handleIncomingWhisperDisplay, handleOutgoingServerSend, handleOnlineFriendsUpdate } from '../communication/chat.js';
 import { shouldBypassBcxReceiveRules } from '../communication/bcx-compat.js';
 import { warnLimited } from './logger.js';
-import { externalSeenDrawn } from '../data/profile-seen.js';
+import { externalProfilesEnabled } from '../data/profile-seen.js';
 import { decorateInfoSheetRelations } from './info-sheet-relations.js';
 
 // Profile 關係人快速搜尋：BC 資訊頁是 DOM 畫面，InformationSheetLoad 完成後直接在關係列上附加搜尋入口。
@@ -161,7 +161,7 @@ function registerHooks() {
         notifyPanelChange('room'); notifyPanelChange('presence');
         if (!_introShown) {
             _introShown = true;
-            ChatRoomSendLocal(T('initHint', MOD_VER), 0);
+            ChatRoomSendLocal(TH('initHint', MOD_VER), 0);
         }
         for (const profile of profiles) {
             const C = ChatRoomCharacter.find(c => c.MemberNumber === profile.memberNumber);
@@ -293,7 +293,7 @@ function registerHooks() {
             const icon = `data:image/svg+xml,${encodeURIComponent(FCM_ICON_SVG)}`;
             menu?.append(InformationSheetMenuButton('fcm-profile-open', openPanel, icon, 'FCM'));
         }
-        if (character.BCESeen && !externalSeenDrawn()) {
+        if (character.BCESeen && !externalProfilesEnabled()) {
             const seen = document.createElement('p');
             seen.textContent = `${T('profileLastSeen')} ${new Date(character.BCESeen).toLocaleString()}`;
             sheet.querySelector('.information-sheet-identity-slot')?.append(seen);

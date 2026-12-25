@@ -22,7 +22,7 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const DEFAULT_BASELINE = path.join(ROOT, 'scripts', 'bc-compat-baseline.json');
 const HOOK_CALL = /\b(hookFunction|patchFunction|removePatches|callOriginal|getOriginalHash)\(\s*(['"`])([^'"`\n]+)\2/g;
 const DYNAMIC_CALL = /\b(?:hookFunction|patchFunction|removePatches|callOriginal|getOriginalHash)\(\s*(?!['"`)])/g;
-// FCM loads ModSDK through the userscript @require, so no bundled copy needs skipping.
+// FCM uses the ModSDK that BC itself loads (Scripts/lib/bcmodsdk.min.js), so src/ has no bundled copy to skip.
 const SKIPPED_SOURCES = new Set();
 
 function walk(directory) {

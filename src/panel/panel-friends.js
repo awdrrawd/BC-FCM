@@ -1,14 +1,14 @@
 import { withPanelLoading } from './panel-loading.js';
+import { appendHeaderCells } from '../ui/table-head.js';
 import { CAMERA_ICON } from '../ui/icons.js';
 import { cfg } from '../core/config.js';
 import { T } from '../i18n/i18n.js';
 import { PDB, Snapshot } from '../data/profile-db.js';
 import { getOnlineFriend, showNickname, setShowNickname, getDisplayName, matchesSearch, searchScore, buildFriendList, getAllRels, REL_ORDER, getZone, getRoomInfo, amAdmin, inRoomFn, isFav } from '../data/data.js';
-import { showRoomJoinConfirm, roomInfoFromResult, makeIdCell } from '../chat/actions.js';
+import { showRoomJoinByName, makeIdCell } from '../chat/actions.js';
 import { makeAvEl, makeFavStar, makeRelEl, mkBtn, makeSearchWrap, makeSortSel, makeCountBar, paginate, makePageBar, buildMgmtBtns, buildPersonOps, _autoQueueVisible, refreshSnapshotsForList } from './panel-widgets.js';
-import { queryRoomInfo, getCachedRoomInfo, fetchRoomFull } from './panel-rooms-data.js';
+import { queryRoomInfo, getCachedRoomInfo } from './panel-rooms-data.js';
 import { renderCurrent, refreshPanel, getRenderToken } from './panel-controller.js';
-import { warnLimited } from '../core/logger.js';
 // 好友（個人關係）頁。searchQ / sortMode / filters 為本頁狀態；
 // closePanel 透過 resetFriendsSearch 清空搜尋字串。
 
@@ -113,9 +113,7 @@ async function renderFriends(container, _myToken) {
     const thRow = document.createElement('tr');
     // 個人關係頁無悄悄話，動作僅查看／私訊兩顆，動作欄不設 min-width 交由內容決定。
     // table-layout:fixed → 每欄鎖死寬度（不隨內容/篩選變動、總和 ≤ 面板寬）。長文字欄以 ellipsis 截斷。
-    [['', 'width:70px'], [T('colName'), 'width:150px', 'fcm-th-left'], [T('colId'), 'width:66px'], [T('colRel'), 'width:68px'], [T('colZone'), 'width:44px'], [T('colRoom'), 'width:150px'], [T('colOps'), 'width:92px'], [T('colManage'), 'width:205px']].forEach(([text, style, cls]) => {
-        const th = document.createElement('th'); th.textContent = text; if (style) th.style.cssText = style; if (cls) th.className = cls; thRow.appendChild(th);
-    });
+    appendHeaderCells(thRow, [['', 'width:70px'], [T('colName'), 'width:150px', 'fcm-th-left'], [T('colId'), 'width:66px'], [T('colRel'), 'width:68px'], [T('colZone'), 'width:44px'], [T('colRoom'), 'width:150px'], [T('colOps'), 'width:92px'], [T('colManage'), 'width:205px']]);
     if (inARoom) { const th = document.createElement('th'); th.textContent = isAdmin ? T('colMgmt') : T('colMgmtNoPerm'); th.className = (isAdmin ? 'fcm-th-mgmt' : 'fcm-th-mgmt-off'); th.style.cssText = 'width:158px;'; thRow.appendChild(th); }
     const thead = document.createElement('thead'); thead.appendChild(thRow); tbl.appendChild(thead);
     const tbody = document.createElement('tbody');
@@ -153,10 +151,7 @@ async function renderFriends(container, _myToken) {
             rl.addEventListener('click', () => {
                 const fallback = { room: ri2.name, creator: '', count: mc, limit: ml, desc: '', priv: !!ri2.isPrivate, type: '' };
                 const space = getOnlineFriend(f.mn)?.ChatRoomSpace;
-                const promise = fetchRoomFull(ri2.name, space)
-                    .then(full => full ? roomInfoFromResult(full) : fallback)
-                    .catch(error => { warnLimited('room lookup failed', error); return fallback; });
-                showRoomJoinConfirm({ room: ri2.name, priv: !!ri2.isPrivate }, promise);
+                showRoomJoinByName(fallback, space);
             });
             if (ri2.isPrivate) { const b2 = document.createElement('span'); b2.className = 'fcm-room-private'; b2.style.cssText = 'font-size:10px;color:#c090f0;margin-left:2px;'; b2.textContent = T('roomPrivShort'); rl.appendChild(b2); }
             return rl;

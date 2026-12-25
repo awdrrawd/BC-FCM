@@ -1,4 +1,5 @@
 import { withPanelLoading } from './panel-loading.js';
+import { appendHeaderCells } from '../ui/table-head.js';
 import { makeSearchWrap } from '../ui/search-clear.js';
 import { T } from '../i18n/i18n.js';
 import { PDB, _pc, Snapshot } from '../data/profile-db.js';
@@ -137,17 +138,14 @@ async function renderPeople(container, _myToken) {
         const tbl = document.createElement('table'); tbl.className = 'fcm-tbl';
         const thead = document.createElement('thead');
         const thRow = document.createElement('tr');
-        [
+        appendHeaderCells(thRow, [
             // table-layout:fixed 只認 width（不認 min-width）；每欄給明確寬度，比照好友／房間頁，
             //  否則沒指定寬度的欄位會平分剩餘空間、把管理/房管擠到按鈕溢出相撞。
             ['', 'width:42px'], [T('colName'), 'width:150px', 'fcm-th-left'], [T('colId'), 'width:64px'],
             [T('colRel'), 'width:76px'], [T('colOps'), 'width:92px'], [T('colManage'), 'width:205px'],
             ...((!!(ChatRoomData)) ? [[T('colMgmt'), 'width:158px']] : []),
             [T('colSeen'), 'width:80px'], [T('colShare'), 'width:62px'],
-        ].forEach(([text, style, cls]) => {
-            const th = document.createElement('th'); th.textContent = text;
-            if (style) th.style.cssText = style; if (cls) th.className = cls; thRow.appendChild(th);
-        });
+        ]);
         thead.appendChild(thRow); tbl.appendChild(thead);
         const tbody = document.createElement('tbody');
         for (const p of show) {
