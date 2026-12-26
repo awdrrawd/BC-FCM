@@ -75,9 +75,16 @@ Bondage Club UserScript：好友關係管理、房間管理與玩家排序、個
 | **FUSAM**（推薦） | 安裝 [FUSAM](https://sidiousious.gitlab.io/bc-addon-loader/) → 登入 BC → 設定頁頂部 **ADD-ON** → 找到 **Liko-FCM** → 選分支 → **Save** → 重新載入 |
 | **Tampermonkey / Violentmonkey** | 安裝 **[loader.user.js](https://awdrrawd.github.io/BC-FCM/loader.user.js)**，載入器會抓取 CI 發佈在 GitHub Pages 的最新版 |
 | **瀏覽器控制台** | F12 → Console 貼上下方程式碼 |
+| **書籤** | 使用下方的書籤程式碼 |
 
 ```javascript
 import(`https://awdrrawd.github.io/BC-FCM/assets/main.js?v=${Date.now()}`);
+```
+
+**書籤安裝**：新增一個書籤，把下面整行貼到「網址」欄位；進入 BC 後點一下該書籤即可載入（重新整理後需再點一次）。
+
+```javascript
+javascript:(function(){import('https://awdrrawd.github.io/BC-FCM/assets/main.js?v='+Date.now());})();
 ```
 
 相依：[bcModSdk](https://github.com/Jomshir98/bondage-club-mod-sdk) 1.2（使用 Bondage Club 內建的 `Scripts/lib/bcmodsdk.min.js`，不另外載入）。選用整合：WCE（Profile 資料庫）、LCE（圖片信任、PROFILESHARE）、AFC（Profile 關係人）、Liko MAT（翻譯）、BCX。詳見 [整合說明](docs/integrations.md)。

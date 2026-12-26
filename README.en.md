@@ -75,9 +75,16 @@ Traditional Chinese, Simplified Chinese, English, German, French, Russian, Ukrai
 | **FUSAM** (recommended) | Install [FUSAM](https://sidiousious.gitlab.io/bc-addon-loader/) → log in to BC → **ADD-ON** at the top of Settings → **Liko-FCM** → pick a branch → **Save** → reload |
 | **Tampermonkey / Violentmonkey** | Install **[loader.user.js](https://awdrrawd.github.io/BC-FCM/loader.user.js)**; it loads the latest build from GitHub Pages |
 | **Browser console** | F12 → Console, paste the code below |
+| **Bookmarklet** | Use the bookmarklet below |
 
 ```javascript
 import(`https://awdrrawd.github.io/BC-FCM/assets/main.js?v=${Date.now()}`);
+```
+
+**Bookmarklet**: Create a bookmark and paste the whole line below into its URL field. Click it once BC is open (click again after a reload).
+
+```javascript
+javascript:(function(){import('https://awdrrawd.github.io/BC-FCM/assets/main.js?v='+Date.now());})();
 ```
 
 Dependency: [bcModSdk](https://github.com/Jomshir98/bondage-club-mod-sdk) 1.2, using the copy Bondage Club ships (`Scripts/lib/bcmodsdk.min.js`). Optional integrations: WCE, LCE, AFC, Liko MAT, BCX. See [integrations](docs/integrations.md) (Chinese).
