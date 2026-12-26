@@ -1,14 +1,20 @@
 // ==UserScript==
 // @name         本地測試 - FCM
 // @namespace    https://github.com/awdrrawd/BC-FCM
-// @version      0.1
+// @version      0.2
 // @description  FCM 本地開發載入器
 // @author       Likolisu
-// @supportURL   https://github.com/awdrrawd/BC-FCM
-// @include      /^https:\/\/(www\.)?(bondage(projects\.elementfx|-(europe|asia))\.com|bondageeurope\.com)\/R*/
 // @icon         https://raw.githubusercontent.com/awdrrawd/liko-tool-Image-storage/refs/heads/main/Images/LOGO_2.png
-// @grant        none
+// @supportURL   https://github.com/awdrrawd/BC-FCM
+// @downloadURL  https://awdrrawd.github.io/BC-FCM/loader.local.user.js
+// @updateURL    https://awdrrawd.github.io/BC-FCM/loader.local.user.js
+// @match        https://*.bondageprojects.elementfx.com/R*/BondageClub/
+// @match        https://*.bondage-europe.com/R*/BondageClub/
+// @match        https://*.bondageeurope.com/R*/BondageClub/
+// @match        https://*.bondage-asia.com/club/R*/
+// @exclude      *://*/*changelog.html*
 // @run-at       document-end
+// @grant        none
 // ==/UserScript==
 
 window.Liko = window.Liko ?? {};
